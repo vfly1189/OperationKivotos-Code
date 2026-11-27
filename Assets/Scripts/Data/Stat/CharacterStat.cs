@@ -24,7 +24,7 @@ public class CharacterStat : BaseStat
     public float CurrentEnergy { get; private set; }
 
     // 무적/HP/사망 상태는 Health가 소유(HealthComp). 캐릭터 상태 복원 시 HP 부분만 HealthComp로 위임한다.
-    // 스킬 쿨타임은 AbilityRunner(캐스터별, 절대시각)가 소유한다. 궁 준비 판정은 BaseCharacter.IsUltimateReady를 UI가 폴링.
+    // 스킬 쿨타임은 캐릭터의 SkillSystem(절대시각)이 소유한다. 궁 준비 판정은 BaseCharacter.IsUltimateReady를 UI가 폴링.
 
     public event Action<float, float> OnEnergyChanged;  // cur, max
 
@@ -126,7 +126,7 @@ public class CharacterStat : BaseStat
         HealthComp.RaiseHpChanged(HealthComp.CurrentHp, MaxHp.Value);
     }
 
-    //테스트용 — 에너지 자동 충전 (스킬 쿨타임은 AbilityRunner가 절대시각으로 소유하므로 여기서 tick하지 않는다)
+    //테스트용 — 에너지 자동 충전 (스킬 쿨타임은 SkillSystem이 절대시각으로 소유하므로 여기서 tick하지 않는다)
     private void Update()
     {
         float prevEnergy = CurrentEnergy;
@@ -147,7 +147,7 @@ public class CharacterStat : BaseStat
         OnEnergyChanged?.Invoke(CurrentEnergy, MaxEnergy.Value);
     }
 
-    // 궁극기(Q) 발동 시 궁게이지 전량 소비. 쿨은 AbilityRunner가 소유하므로 여기선 에너지만 다룬다.
+    // 궁극기(Q) 발동 시 궁게이지 전량 소비. 쿨은 SkillSystem이 소유하므로 여기선 에너지만 다룬다.
     public void ConsumeUltimateGauge()
     {
         CurrentEnergy = 0;

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>전투 행동 설계 서사</title>
+<style>
+  :root{
+    --ink:#1a1c22; --line:#e3e6ec; --shade:#f7f8fa;
+    --blue:#3b5bdb; --blue-soft:#eef2ff; --blue-ink:#2b3a8f;
+    --amber:#e8590c; --amber-soft:#fff4ec; --amber-ink:#8a3708;
+    --green:#2b8a3e; --green-soft:#ebfbee; --green-ink:#1f6b2e;
+    --violet:#7048e8; --violet-soft:#f3f0ff; --violet-ink:#5028c0;
+    --red:#c00000; --box:#8c9bb5;
+  }
+  *{ box-sizing:border-box; }
+  @page{ size:A4; margin:12mm 13mm; }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{ font-family:"Malgun Gothic","맑은 고딕","Segoe UI",sans-serif; color:var(--ink); margin:0; font-size:10.4pt; line-height:1.55; background:#fff; }
+  h1{ font-size:18pt; margin:0 0 4px; font-weight:800; letter-spacing:-.02em; }
+  h2{ font-size:13.5pt; margin:4px 0 6px; font-weight:800; color:var(--red); }
+  .kicker{ font-size:8pt; letter-spacing:.24em; color:var(--blue); font-weight:700; text-transform:uppercase; margin-bottom:6px; }
+  .lead{ font-size:10.6pt; margin:2px 0 8px; }
+  strong{ font-weight:800; }
+  svg{ display:block; margin:4px 0 6px; }
+  svg text{ font-family:"Malgun Gothic","맑은 고딕","Segoe UI",sans-serif; }
+  .t{ font-size:11px; font-weight:700; } .t:not([fill]){ fill:#1a1c22; }
+  .tb{ font-size:13px; font-weight:800; } .tb:not([fill]){ fill:#1a1c22; }
+  .s{ font-size:10px; } .s:not([fill]){ fill:#1a1c22; }
+  .xs{ font-size:9px; } .xs:not([fill]){ fill:#1a1c22; }
+  .c{ text-anchor:middle; } .e{ text-anchor:end; }
+  .pb{ break-before:page; }
+
+  .lbox{ border:1.6px solid var(--box); border-radius:14px; padding:10px 18px 10px; margin:10px 0; break-inside:avoid; }
+  .lbox h3{ text-align:center; color:var(--red); font-size:12.5pt; font-weight:800; margin:0 0 6px; }
+  .lbox h3 .n{ display:inline-block; background:var(--red); color:#fff; border-radius:7px; padding:0 8px; margin-right:6px; font-size:10.5pt; }
+  .lbox ol{ list-style:none; counter-reset:n; padding:0; margin:2px 0 0; }
+  .lbox ol>li{ counter-increment:n; margin:5px 0 6px; font-size:10.2pt; }
+  .lbox ol>li>b::before{ content:counter(n) ". "; color:var(--red); }
+  .lbox ol>li>b{ font-weight:800; }
+  .lbox ol>li>div{ margin:1px 0 0 16px; font-size:9.6pt; }
+  .lbox ol>li>div::before{ content:"• "; }
+  .concl{ text-align:center; font-weight:800; color:var(--red); font-size:10.6pt; margin:8px 0 2px; padding-top:7px; border-top:1px dashed var(--line); }
+  pre.code{ font-family:Consolas,"D2Coding",monospace; font-size:8.6pt; line-height:1.45; background:#1a1c22; color:#e9ecf3; border-radius:9px; padding:8px 12px; margin:6px 0 4px 16px; white-space:pre; }
+  pre.code .k{ color:#8fb4ff; } pre.code .m{ color:#9be3a7; }
+  .ref{ font-family:Consolas,monospace; font-size:8.6pt; color:var(--blue-ink); font-weight:700; }
+
+  table.m{ width:100%; border-collapse:collapse; font-size:9.4pt; margin:6px 0; }
+  table.m th{ background:#4F81BD; color:#fff; font-weight:800; padding:5px 7px; text-align:left; }
+  table.m td{ padding:4px 7px; border-bottom:1px solid var(--line); vertical-align:top; }
+  table.m tr:nth-child(even) td{ background:#f4f6fa; }
+  .b{ display:inline-block; border-radius:6px; padding:0 6px; font-size:8.4pt; font-weight:800; color:#fff; white-space:nowrap; }
+  .b.same{ background:var(--green); } .b.diff{ background:var(--amber); } .b.none{ background:#868e96; } .b.todo{ background:var(--red); }
+  .two{ display:flex; gap:12px; } .two>.lbox{ flex:1; margin-top:4px; }
+
+  .ref2{ font-family:Consolas,monospace; font-size:9.5px; font-weight:700; }
+  .b.sim{ background:var(--blue); }
+  table.m td.ref{ font-size:8.8pt; }
+
+  .ok{ color:var(--green); font-weight:800; }
+
+  table.m.cmp td{ font-size:8.7pt; padding:3px 6px; }
+  table.m.cmp td:first-child{ font-weight:800; white-space:nowrap; }
+  .hl{ background:#fff4ec !important; }
+  .halo{ paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+  .lbox ol>li>div.now{ color:var(--red); font-weight:800; }
+</style></head><body>
+<div class="kicker">Combat Behavior · Narrative</div>
+<h1>전투 행동 설계 : 언제, 무엇을, 어떻게 처리하는가?</h1>
+<p class="lead"><strong>새 패턴마다 코드를 짜던 구조를 부품 조립으로 바꿨지만, <span style="color:var(--red)">흐름과 행동까지 부품으로 만들어 조립</span>하다 보니 긴 패턴에서 너무 복잡해졌다.
+그래서 흐름과 행동을 층으로 나누고, 조립은 같은 층 안에서만 하게 했다.</strong></p>
+
+<svg viewBox="0 0 700 150" width="100%">
+  <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#8c9bb5"/></marker></defs>
+  <rect x="6" y="18" width="178" height="96" rx="14" fill="#fff" stroke="#8c9bb5" stroke-width="1.6"/>
+  <text class="tb c" x="95" y="44" fill="#c00000">① 패턴마다 스크립트</text>
+  <text class="s c" x="95" y="68">패턴 1개 = 클래스 1개</text>
+  <text class="s c" x="95" y="86">BossSkillBase 파생 6종</text>
+  <rect x="261" y="18" width="178" height="96" rx="14" fill="#fff" stroke="#8c9bb5" stroke-width="1.6"/>
+  <text class="tb c" x="350" y="44" fill="#c00000">② 부품 조립</text>
+  <text class="s c" x="350" y="68">흐름 · 행동 · 결과를</text>
+  <text class="s c" x="350" y="86">전부 같은 부품으로</text>
+  <rect x="516" y="18" width="178" height="96" rx="14" fill="#eef2ff" stroke="#3b5bdb" stroke-width="2"/>
+  <text class="tb c" x="605" y="44" fill="#c00000">③ 역할별 층</text>
+  <text class="s c" x="605" y="68">흐름 · 행동 · 위치를 층으로</text>
+  <text class="s c" x="605" y="86">조립은 같은 층 안에서만</text>
+  <line x1="186" y1="66" x2="257" y2="66" stroke="#8c9bb5" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="441" y1="66" x2="512" y2="66" stroke="#8c9bb5" stroke-width="2" marker-end="url(#ar)"/>
+  <text class="xs c" x="222" y="134">콘텐츠만큼</text>
+  <text class="xs c" x="222" y="146">코드가 늘어남</text>
+  <text class="xs c" x="477" y="134">긴 패턴 = 조립이</text>
+  <text class="xs c" x="477" y="146">사실상 프로그래밍</text>
+</svg>
+
+<div class="lbox">
+  <h3><span class="n">①</span>패턴마다 스크립트</h3>
+  <ol>
+    <li><b>패턴 하나 = 전용 스크립트 하나</b>
+      <div>장판이든 투사체든 패턴을 만들 때마다 클래스를 새로 만들었다 (BossSkillBase 파생 6종)</div></li>
+    <li><b>동작은 했지만, 늘어나는 방향이 문제</b>
+      <div>새 패턴 · 새 몬스터가 나올 때마다 새 코드 — 콘텐츠가 늘어나는 만큼 코드가 늘어난다</div></li>
+  </ol>
+  <div class="concl">목표 : "새 패턴 = 새 코드" → "새 패턴 = 기존 부품의 새 조합"</div>
+</div>
+
+<div class="lbox">
+  <h3><span class="n">②</span>부품 조립 — 잘게 쪼개서 데이터로 조립</h3>
+  <ol>
+    <li><b>짧은 공격에는 잘 맞았다</b>
+      <div>몹 라이플 5연사 ↔ 히나 8연사 = 같은 반복 부품에 값만 다름 (코드 차이 0줄)</div></li>
+    <li><b>흐름과 행동까지 부품으로 만들었다</b>
+      <div>반복 · 지연 · 분기(흐름)도, 생성 · 소환(행동)도, 피해(결과)도 전부 같은 종류의 부품</div></li>
+    <li><b>긴 패턴에서 조립이 너무 복잡해졌다</b>
+      <div>유물 포격 하나 = 분기 → 흩뿌리기 → VFX · 피해 4단 중첩 — 인스펙터에서 조립하는 일이 사실상 프로그래밍</div></li>
+  </ol>
+  <div class="concl">문제는 쪼갠 크기가 아니라, 흐름 · 행동까지 같은 부품으로 조립한 것</div>
+</div>
+
+<div class="pb"></div>
+<h2>② → ③ : 흐름과 행동을 층으로 나누다</h2>
+<svg viewBox="0 0 700 250" width="100%">
+  <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#8c9bb5"/></marker></defs>
+  <text class="tb c" x="150" y="18">② 한 목록에 섞여 있던 것</text>
+  <rect x="20" y="30" width="260" height="210" rx="14" fill="#fff" stroke="#8c9bb5" stroke-width="1.6"/>
+  <rect x="40"  y="46"  width="220" height="26" rx="7" fill="#eef2ff" stroke="#3b5bdb"/><text class="s" x="52" y="63">반복 (5발 · 0.1초)</text><text class="xs e" x="250" y="63" fill="#2b3a8f">흐름</text>
+  <rect x="60"  y="78"  width="200" height="26" rx="7" fill="#fff4ec" stroke="#e8590c"/><text class="s" x="72" y="95">투사체 생성</text><text class="xs e" x="250" y="95" fill="#8a3708">행동</text>
+  <rect x="60"  y="110" width="200" height="26" rx="7" fill="#eef2ff" stroke="#3b5bdb"/><text class="s" x="72" y="127">분기 (선택 결과로)</text><text class="xs e" x="250" y="127" fill="#2b3a8f">흐름</text>
+  <rect x="80"  y="142" width="180" height="26" rx="7" fill="#ebfbee" stroke="#2b8a3e"/><text class="s" x="92" y="159">범위 타격</text><text class="xs e" x="250" y="159" fill="#1f6b2e">결과</text>
+  <rect x="80"  y="174" width="180" height="26" rx="7" fill="#eef2ff" stroke="#3b5bdb"/><text class="s" x="92" y="191">지연</text><text class="xs e" x="250" y="191" fill="#2b3a8f">흐름</text>
+  <rect x="100" y="206" width="160" height="26" rx="7" fill="#fff4ec" stroke="#e8590c"/><text class="s" x="112" y="223">소환</text><text class="xs e" x="250" y="223" fill="#8a3708">행동</text>
+  <line x1="290" y1="135" x2="372" y2="135" stroke="#8c9bb5" stroke-width="2" marker-end="url(#ar2)"/>
+  <text class="xs c" x="331" y="124">역할로</text><text class="xs c" x="331" y="154">다시 나눔</text>
+
+  <text class="tb c" x="535" y="18">③ 역할별 층</text>
+  <rect x="380" y="30"  width="310" height="36" rx="9" fill="#f7f8fa" stroke="#8c9bb5"/><text class="t" x="394" y="53">언제 · 무엇을 쓸까</text><text class="s e" x="680" y="53">BT · 선택기</text>
+  <rect x="380" y="72"  width="310" height="36" rx="9" fill="#eef2ff" stroke="#3b5bdb"/><text class="t" x="394" y="95" fill="#2b3a8f">흐름 (순서 · 신호)</text><text class="s e" x="680" y="95">Pattern → Action → Task(태그)</text>
+  <rect x="380" y="114" width="310" height="36" rx="9" fill="#fff4ec" stroke="#e8590c"/><text class="t" x="394" y="137" fill="#8a3708">행동</text><text class="s e" x="680" y="137">Event</text>
+  <rect x="380" y="156" width="310" height="36" rx="9" fill="#f3f0ff" stroke="#7048e8"/><text class="t" x="394" y="179" fill="#5028c0">어디에 · 간격</text><text class="s e" x="680" y="179">Placement · PointEmitter</text>
+  <rect x="380" y="198" width="310" height="36" rx="9" fill="#ebfbee" stroke="#2b8a3e"/><text class="t" x="394" y="221" fill="#1f6b2e">결과</text><text class="s e" x="680" y="221">DamageSpec → HitShape → Health</text>
+</svg>
+
+<div class="lbox">
+  <h3><span class="n">③</span>역할별 층 — 지금 구조</h3>
+  <ol>
+    <li><b>흐름은 부품으로 조립하지 않는다</b>
+      <div>순서는 애니메이션 · 타임라인(Action)이, 반응 시점은 태그 신호(Task)가 정한다 — 하이어라키가 곧 순서</div></li>
+    <li><b>행동은 Event 하나</b>
+      <div>Strike · Field · Projectile · Summon — "이 순간 무엇을 하나"만 맡고, 흐름을 품지 않는다</div></li>
+    <li><b>조립은 같은 층 안에서만</b>
+      <div>"어디에 · 몇 번 · 간격"은 Placement · PointEmitter 값, "얼마나"는 DamageSpec — 다른 층을 건드리지 않는다</div></li>
+  </ol>
+  <div class="concl">같은 SkillSystem을 보스는 HP선 · 가중치로, 일반 몬스터는 탄 수로 부른다</div>
+</div>
+
+<div class="pb"></div>
+<h2>층을 나눈 효과 — Hard 보스</h2>
+<div class="lbox">
+  <h3>바꾸고 싶은 것이 한 층 안에 있으니, 값만 바꾸면 된다</h3>
+  <ol>
+    <li><b>렐릭 색 의미 반전 = Task 조건 값 교환</b>
+      <div>분기가 부품 안이 아니라 흐름 층(Task 조건)에 있어서 _ifValue 0 ↔ 1 만으로</div></li>
+    <li><b>기믹 순서 바꾸기 = Task가 쏘는 Event 교환</b>
+      <div>신호(흐름)와 행동(Event)이 떨어져 있어서, 타임라인은 Normal과 공유한 채로</div></li>
+    <li><b>HP 25% 기믹 추가 = 선택기 표에 한 칸</b>
+      <div>패턴은 그대로, "언제 쓰나"만 추가</div></li>
+    <li><b>번개 왕복 · 추격 낙뢰 · 따라오는 장판 = Placement · PointEmitter 값</b>
+      <div>"어디에 · 몇 번 · 간격"이 한 층이라 행동 · 흐름을 건드리지 않음</div></li>
+  </ol>
+  <div class="concl">결과 : RL 이관 .cs 0 → Tank 옵션 1 → Hard 보스 = 원본의 Variant 212줄 (바뀐 건 값뿐)</div>
+</div>
+
+<div class="lbox">
+  <h3>예상 질문 — 흐름 · 행동까지 부품이라 생긴 증상들</h3>
+  <ol>
+    <li><b>"보스 패턴은 어떻게 골랐나요?"</b>
+      <div>부품 구조는 "어떻게 실행하나"만 담아, 고를 자리가 없었다 — 보스 6개 모두 쿨 · 코스트 0, BT는 균등 추첨 (같은 패턴 3연속 4%)</div>
+      <div class="now">→ 지금 : 선택기가 고르고 SkillSystem은 허락 · 실행만</div></li>
+    <li><b>"분기에 쓸 값은 어디에 두었나요?"</b>
+      <div>분기(흐름)를 부품(SO)으로 만들어서 값을 둘 곳이 부품 밖에 필요 → 렐릭 색은 BossRelicController, 소환점은 씬이 주입</div>
+      <div class="now">→ 지금 : PatternMemo(패턴마다 비움) + Task 조건, 위치는 AnchorSet 소켓</div></li>
+    <li><b>"패턴이 끝나거나 끊기는 건 누가 알았나요?"</b>
+      <div>흐름이 부품으로 흩어져 패턴 전체의 시작 · 끝을 맡는 곳이 없었다 — 끝은 클립 7개의 문자열 이벤트, 사망 후 5초간 소환 계속</div>
+      <div class="now">→ 지금 : Runner가 수명을 끝까지, 사망 · 회수는 SS.Cancel + 생애 토큰</div></li>
+  </ol>
+</div>
+</body></html>

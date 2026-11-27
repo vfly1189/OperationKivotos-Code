@@ -34,10 +34,6 @@ public class BaseCharacter : MonoBehaviour, IAnchorSet
     [SerializeField] protected Pattern _eDefaultPattern;
     protected Pattern _ePattern;                              // 해석된 E (override ?? 역할 기본의 복제 ?? 기본)
 
-    // 이관 원본 (AbilitySystem) — Tools/Player/Migrate Abilities to SkillSystem 이 읽는다. 이관 확인 뒤 삭제
-    [SerializeField, HideInInspector] protected List<AbilitySlotEntry> _abilities = new List<AbilitySlotEntry>();
-    [SerializeField, HideInInspector] protected AbilityData _eAbilityOverride;
-
     public CharacterStat Stat { get; private set; }
     public IInteractable CurrentInteractable { get; private set; }
     public bool IsUsingSkill { get; protected set; }
@@ -210,7 +206,7 @@ public class BaseCharacter : MonoBehaviour, IAnchorSet
         if (!isPressing) return;
 
         // 평타는 별도 쿨 없이 상태로 게이팅한다 — Attack 상태 진입 후 애니가 끝나야(→Idle) 재진입 가능.
-        // 발사 간격 = 평타 애니 길이. (쿨을 원하면 평타 AbilityData.Cooldown으로 부여)
+        // 발사 간격 = 평타 애니 길이.
         if (!_stateMachine.CanAttack || IsUsingSkill || Stat.HealthComp.IsDead) return;
 
         _stateMachine.ChangeState(CharacterStateMachine.PlayerState.Attack);

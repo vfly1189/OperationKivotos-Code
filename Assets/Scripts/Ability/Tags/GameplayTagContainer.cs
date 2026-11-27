@@ -3,7 +3,7 @@ using System.Collections.Generic;
 // 캐스터/대상이 "지금 보유한 태그"의 집합. 카운트형 멀티셋 —
 // 같은 태그를 여러 소스가 걸 수 있으므로(스턴 2중첩 등) count>0 일 때만 보유로 친다.
 // 소스 하나가 풀려도 다른 소스가 남아 있으면 태그는 유지된다.
-// 순수 C#(MonoBehaviour 아님) — 저장은 GameplayTagOwner가, 만료는 StatusRunner가, 판독은 AbilityRunner가 담당.
+// 순수 C#(MonoBehaviour 아님) — 저장은 GameplayTagOwner가, 만료는 StatusRunner가, 판독은 SkillSystem Task 조건 등 읽는 쪽이 한다.
 public class GameplayTagContainer
 {
     private readonly Dictionary<GameplayTagSO, int> _counts = new();

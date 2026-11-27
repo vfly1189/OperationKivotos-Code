@@ -5,6 +5,12 @@
 
 ---
 
+> **2026-11-28 — 플레이어 AbilitySystem 코드 삭제.** 플레이어 12캐릭이 SkillSystem으로 옮겨 가 플레이 확인까지 끝나서(c5081e05),
+> `AbilityRunner` · `IClock` · `AbilityData` · `AbilitySlotEntry` · 이관 메뉴(`PlayerSkillMigration`)와 숨겨 둔 원본 필드
+> (`BaseCharacter._abilities` · `_eAbilityOverride` · `RoleDataSO.eAbility`), 이것만 쓰던 에셋 26개를 지웠다.
+> 남은 것: `EffectData` · Effect들 · `AbilityContext` · `StatusRunner` · 태그 — 투사체 명중 효과(`BulletController._onHitEffects`)가 아직 쓴다.
+> 이 아래 내용은 삭제 전 기록이다. 지운 코드는 그 직전 커밋에서 볼 수 있다.
+
 ## 한 줄
 
 **Ability 트랙은 종료 상태다.** Phase 1(게이팅 단일화)이 `main`에 머지됐고, 이 구조가 적용된 상태로 **플레이 정상 동작을 확인했다**. 남은 항목은 전부 *순번 소화 대상이 아니라 트리거 조건부*다.
