@@ -51,8 +51,7 @@ public class PartyManager
     {
         _activator.SyncSwap(prevIdx, nextIdx);
 
-        // 마우스 홀드 상태 초기화 후 새 타겟 연결
-        PlayerController?.ClearMouseState();
+        // 새 타겟 연결
         PlayerController?.SetControlTarget(_registry.GetCurrent());
 
         OnActiveCharacterChanged?.Invoke(_registry.GetCurrent().gameObject);
@@ -165,7 +164,6 @@ public class PartyManager
         }
 
         // 5. 컨트롤러 타겟 연결 및 이벤트 방송
-        PlayerController?.ClearMouseState();
         PlayerController?.SetControlTarget(_registry.GetCurrent());
         OnActiveCharacterChanged?.Invoke(_registry.GetCurrent().gameObject);
 
@@ -193,7 +191,6 @@ public class PartyManager
         TeleportParty(spawnPoint.position);
         foreach (var member in _registry.Members) member.transform.rotation = spawnPoint.rotation;
 
-        PlayerController?.ClearMouseState();
         PlayerController?.SetControlTarget(_registry.GetCurrent());
         OnActiveCharacterChanged?.Invoke(_registry.GetCurrent().gameObject);
 

@@ -124,8 +124,6 @@ public class UIManager
             if (string.IsNullOrEmpty(addressableKey))
                 addressableKey = typeof(T).Name;
 
-            ResourceMetrics.BeginUIOpen(addressableKey); // [Phase 0.5 계측] 오픈 레이턴시 + 히치 관찰 시작
-
             // [Phase 3b] 팝업 스택이 비어있다가 열리는 순간 = Popup 스코프의 생성 지점.
             //  중첩 팝업은 스코프를 공유한다(스코프는 타입당 1개). 스택이 다시 빌 때
             //  ClosePopupUI가 Dispose → 스탠딩/데코 같은 대형 콘텐츠가 즉시 회수된다.
@@ -151,8 +149,6 @@ public class UIManager
             _popupStack.Push(popup);
             Managers.Input.PushContext(InputContext.UI);   // 팝업 열림 → 게임플레이 입력 차단
             SetCanvas(go, true);
-
-            ResourceMetrics.MarkUIShown(addressableKey); // [Phase 0.5 계측] "표시됨" 마킹 (요청→표시 구간 확정)
 
             return popup;
         }

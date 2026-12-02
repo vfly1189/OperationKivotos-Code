@@ -18,13 +18,10 @@ public abstract class NormalMonsterController : BaseMonsterController
 
     // 리쉬(귀환) — ① 집에서 이 거리보다 멀어지거나 ② 쫓던 대상이 감지 거리 밖으로 사라지면 집으로 돌아간다.
     //  귀환이 끝날 때까지 감지·추적·공격을 하지 않고 무적이며, 도착하면 체력·탄약 원복.
-    //  어떤 활성 정책(Sector · 거리 · 청크)이든 똑같이 적용되는 몬스터 쪽 규칙이다. docs/FieldEntity/Sector_Problems.md 4절.
+    //  어떤 활성 정책(Sector · 거리 · 청크)이든 똑같이 적용되는 몬스터 쪽 규칙이다.
     [Header("Leash")]
     [SerializeField] protected float _leashRange = 25f;
     [SerializeField] protected float _returnTimeout = 8f;     // 최소 귀환 시간 한도. 실제 한도는 거리/속도의 2배와 비교해 큰 쪽 — 넘으면 막힌 것으로 보고 순간이동
-
-    // Before 녹화(리쉬 없는 원래 Sector) 용 전역 스위치. BenchmarkTester F3.
-    public static bool LeashEnabled = true;
 
     // 귀환 시작 · 완료 로그. 측정 중엔 끈다 — Debug.Log가 몬스터 Update 비용에 섞인다. 시간 초과 경고는 이상 상황이라 항상 남긴다.
     public static bool LogLeash = false;
@@ -123,19 +120,10 @@ public abstract class NormalMonsterController : BaseMonsterController
         base.OnDespawn();
     }
 
-    public override void ApplyCostOff(MonsterCostOff off)
-    {
-        base.ApplyCostOff(off);
-        // HP바는 오브젝트째 끈다 — 스크립트만 끄면 캔버스 갱신 비용이 남는다. 회수(ReleaseHpBar)는 꺼진 채로도 풀에 돌아간다.
-        if (IsOff(MonsterCostOff.HpBar) && _hpBar != null) _hpBar.gameObject.SetActive(false);
-        // 회피만 끈다 — 에이전트를 끄면 이동 자체가 멈춘다
-        if (IsOff(MonsterCostOff.Avoidance) && _agent != null) _agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
-    }
-
     // 갱신 LOD — 화면 밖 HP바는 안 보이므로 오브젝트째 끈다(위치 계산 + 캔버스 갱신). 체력 갱신은 꺼진 채로도 반영된다.
     protected override void OnReducedChanged(bool reduced)
     {
-        if (_hpBar != null && !IsOff(MonsterCostOff.HpBar)) _hpBar.gameObject.SetActive(!reduced);
+        if (_hpBar != null) _hpBar.gameObject.SetActive(!reduced);
     }
 
     void BindHpBar()
@@ -233,7 +221,7 @@ public abstract class NormalMonsterController : BaseMonsterController
     {
         if (!_isReturning)
         {
-            if (!LeashEnabled || !_leashActive) return NodeState.Failure;
+            if (!_leashActive) return NodeState.Failure;
 
             float homeSqr = HorizontalSqrDistance(transform.position, _homePosition);
             if (homeSqr > _leashRange * _leashRange) StartReturn("너무 멀어짐");

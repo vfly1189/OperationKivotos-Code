@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 몬스터 생애 계약 (docs/MonsterSimulation/Audit/Lifecycle.md)
+// 몬스터 생애 계약
 //  풀링 계약이 아니다 — 풀링 여부는 "생애를 여러 번 반복하느냐"일 뿐, 보스(비풀링)도 생애 1회로 같은 계약을 따른다.
 //  입구 — MonsterFactory:   Instantiate(activate:false) → SetStat → OnSpawn(ctx) → SetActive(true)
 //  출구 — Resource.Destroy: 풀링이면 Pool.Push에서, 아니면 Destroy 직전에 OnDespawn()

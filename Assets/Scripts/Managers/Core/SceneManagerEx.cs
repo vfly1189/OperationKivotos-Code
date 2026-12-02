@@ -68,10 +68,6 @@ public class SceneManagerEx
         string name = string.IsNullOrEmpty(entry.sceneName) ? type.ToString() : entry.sceneName;
         Pending = new SceneLoadRequest(type, name, entry.preloadLabels);
 
-        // [Phase 0.5 계측] 전환 피크 샘플링 시작 — 트리거 시점부터 다음 씬 활성화까지.
-        //  (RunLoadSequenceAsync의 finally에서 EndSceneTransition으로 종료)
-        ResourceMetrics.BeginSceneTransition(name);
-
         ShowCover(true);
         CurrentScene?.Clear(); // 씬의 고유정리만 하는거임 리소스 ㄴㄴ
 
@@ -92,9 +88,6 @@ public class SceneManagerEx
 
         try
         {
-            // [계측] ChangeSceneScope 직전 = 이전 씬 스코프가 아직 핸들을 쥐고 있는 상태
-            Managers.Resource.LogAliveReport($"ChangeSceneScope 직전 → {rq.SceneName}");
-
             Managers.Resource.ChangeSceneScope();   // 이전 Scene 스코프 Dispose → 새 빈 스코프
 
             // [계측] 회전 "직후" = 이전 씬 핸들이 전부 반납됐는지 검증.
@@ -117,9 +110,6 @@ public class SceneManagerEx
                     (key, p) => ui.UpdateProgress(p, key), token
                     );
 
-            // [계측] 프리로드 완료 시점 스냅샷
-            Managers.Resource.LogAliveReport($"프리로드 완료 → {rq.SceneName}");
-
             // 다음 씬 로드(비활성상태로) -> 활성화
             var handle = Addressables.LoadSceneAsync(rq.SceneName, LoadSceneMode.Single, false);
             while (!handle.IsDone) { ui.UpdateProgress(handle.PercentComplete); await UniTask.Yield(token); }
@@ -133,10 +123,6 @@ public class SceneManagerEx
         {
             // 다음 씬 활성화 순간 Loading 씬이 파괴되며 토큰 취소 → 정상 종료 경로.
             // 미처리 예외 로그 방지를 위해 삼킴.
-        }
-        finally
-        {
-            ResourceMetrics.EndSceneTransition(); // [Phase 0.5 계측] 전환 종료 → 피크 리포트 자동 출력
         }
     }
 

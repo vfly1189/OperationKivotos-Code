@@ -16,9 +16,6 @@ public class SpawnSlot
 
     public SlotState _state;
 
-    // 지금 기다리는 게 사망 뒤 리스폰인가 — 계측(0-4)에서 정책 때문에 생긴 스폰과 구분한다.
-    public bool _afterDeath;
-
     public BaseMonsterController _instance;
 
     public SpawnSlot(int spawnerId, int monsterId, float respawnTime,  Vector3 pos, Quaternion rot)

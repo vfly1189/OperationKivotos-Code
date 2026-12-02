@@ -7,7 +7,6 @@ public class PlayerController
     private BaseCharacter _currentTarget;
 
     // 마우스 상태 저장 (누르고 있는지 여부)
-    private bool _isMousePressed = false;
     private Vector2 _currentMoveInput;
 
     public bool VictoryTime { get; set; }
@@ -51,9 +50,6 @@ public class PlayerController
     {
         _currentTarget = newTarget;
 
-        // 타겟이 바뀌면 마우스 누름 상태 초기화
-        _isMousePressed = false;
-
         // 타겟 설정 시 현재 입력값이 있으면 즉시 적용
         if (_currentTarget != null && _currentMoveInput.sqrMagnitude > 0.01f)
         {
@@ -88,12 +84,10 @@ public class PlayerController
         if (evt == Define.MouseEvent.Press)
         {
             _currentTarget.BaseAttack(true);
-            //_isMousePressed = true;       
         }
         else if (evt == Define.MouseEvent.Click)
         {
             _currentTarget.BaseAttack(true);
-            //_isMousePressed = false;
         }
     }
 
@@ -131,12 +125,6 @@ public class PlayerController
         //if (_currentTarget == null || _currentTarget.Stat.HealthComp.IsDead) return;
 
         //_currentTarget.Attack(_isMousePressed);
-    }
-
-    // PlayerController.cs
-    public void ClearMouseState()
-    {
-        _isMousePressed = false;
     }
 
     // 정리 메서드 (Dispose 시 호출)

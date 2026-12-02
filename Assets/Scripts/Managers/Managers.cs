@@ -70,7 +70,6 @@ public class Managers : MonoBehaviour
     void Update()
     {
         _input.OnUpdate();
-        _spawner.SampleMetrics();        // 계측: 직전 프레임 한 줄 (에디터 · 개발 빌드만)
         _activationManager.OnUpdate();   // 정책이 먼저 켜고/끄고 → 같은 프레임에 스포너 틱이 반영
         _spawner.OnUpdate();
         
@@ -83,7 +82,7 @@ public class Managers : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    // 씬 뷰: 현재 활성화 정책의 범위 + 스포너 켜짐/꺼짐
+    // 씬 뷰: 활성화 범위 + 스포너 켜짐/꺼짐
     void OnDrawGizmos()
     {
         _activationManager?.DrawGizmos();

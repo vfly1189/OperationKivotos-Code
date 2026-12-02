@@ -80,10 +80,10 @@
 
 구현 배경과 의사결정 과정은 `docs/`에 정리되어 있습니다.
 
-- **리소스 시스템** — [`docs/ResourceSystem/Phase4_Result.md`](docs/ResourceSystem/Phase4_Result.md) · 수명 스코프 도입과 refCount 정산 결과
-- **어빌리티 시스템** — [`docs/AbilitySystem/STATUS.md`](docs/AbilitySystem/STATUS.md) · 현재 상태 및 검증 기준 문서
-- **비동기 파이프라인** — [`docs/AsyncResourcePipeline/README.md`](docs/AsyncResourcePipeline/README.md)
-- **기획 문서** — [`docs/GDD.md`](docs/GDD.md)
+- **리소스 시스템** — [`docs/Portfolio2026/ResourceSystem/Phase4_Result.md`](docs/Portfolio2026/ResourceSystem/Phase4_Result.md) · 수명 스코프 도입과 refCount 정산 결과
+- **어빌리티 시스템** — [`docs/Portfolio2026/AbilitySystem/STATUS.md`](docs/Portfolio2026/AbilitySystem/STATUS.md) · 현재 상태 및 검증 기준 문서
+- **비동기 파이프라인** — [`docs/Portfolio2026/AsyncResourcePipeline/README.md`](docs/Portfolio2026/AsyncResourcePipeline/README.md)
+- **기획 문서** — [`docs/Portfolio2026/GDD.md`](docs/Portfolio2026/GDD.md)
 
 ---
 

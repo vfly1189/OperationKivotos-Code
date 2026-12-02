@@ -60,10 +60,6 @@ public abstract class BaseMonsterController : MonoBehaviour, IMonsterLifecycle, 
     public event Action OnDead;         // 체력이 0이 되는 순간
     public event Action<BaseMonsterController> OnDespawned;    // 시체 연출까지 끝나고 오브젝트가 사라지기 직전 (스포너 리스폰용)
 
-    // 끄기 실험(갱신 LOD 0단계) — 측정 전용. 이번 생애에 꺼 둔 비용 항목. OnSpawn이 None으로 되돌린다.
-    protected MonsterCostOff _costOff;
-    protected bool IsOff(MonsterCostOff item) => (_costOff & item) != 0;
-
     // 갱신 LOD — 화면 밖이면서 교전 중이 아닌 몹은 '줄임' 상태로 덜 돌린다. SpawnerManager가 매 프레임 정하고, 다음 생애 OnSpawn이 원래대로.
     //  행동 트리 = interval 프레임에 한 번(phase로 몹마다 엇갈림) · Animator = 끔(자세가 굳음) · HP바 = 끔(Normal)
     //  교전 중이면 줄이지 않는다 — 화면 밖에서 쏘는 몹의 공격 타이밍이 늦어지면 안 되므로.
@@ -120,7 +116,6 @@ public abstract class BaseMonsterController : MonoBehaviour, IMonsterLifecycle, 
         if (IsDead || _topNode == null)
             return;
 
-        if (IsOff(MonsterCostOff.BehaviorTree)) return;   // 끄기 실험
         if (_btInterval > 1 && (Time.frameCount + _btPhase) % _btInterval != 0) return;   // 갱신 LOD
 
         // 매 프레임 행동 트리 평가(실행)
@@ -149,11 +144,8 @@ public abstract class BaseMonsterController : MonoBehaviour, IMonsterLifecycle, 
 
         _topNode.Reset();
 
-        // 끄기 실험 원복 — 풀 재사용 시 이전 생애 설정이 남지 않게. OnEnable(Rebind)보다 먼저 불린다.
-        _costOff = MonsterCostOff.None;
+        // 갱신 LOD 원복 — 줄임 상태로 회수됐다 재사용될 수 있다. OnEnable(Rebind)보다 먼저 불린다.
         if (_anim != null) _anim.enabled = true;
-
-        // 갱신 LOD 원복 — 줄임 상태로 회수됐다 재사용될 수 있다
         IsReduced = false;
         _btInterval = 1;
     }
@@ -164,18 +156,11 @@ public abstract class BaseMonsterController : MonoBehaviour, IMonsterLifecycle, 
         IsReduced = reduced;
         _btInterval = reduced ? Mathf.Max(1, btInterval) : 1;
         _btPhase = btPhase;
-        if (_anim != null && !IsOff(MonsterCostOff.Animator)) _anim.enabled = !reduced;
+        if (_anim != null) _anim.enabled = !reduced;
         OnReducedChanged(reduced);
     }
 
     protected virtual void OnReducedChanged(bool reduced) { }
-
-    // 끄기 실험 적용 — SpawnerManager가 스폰 직후(켜진 뒤) 부른다. 하위 클래스가 자기 항목(HP바 · 회피)을 더한다.
-    public virtual void ApplyCostOff(MonsterCostOff off)
-    {
-        _costOff = off;
-        if (IsOff(MonsterCostOff.Animator) && _anim != null) _anim.enabled = false;
-    }
 
     // 모든 회수가 지나는 합류점 — 죽지 않고 회수돼도 러너가 이전 패턴을 들고 있지 않게
     public virtual void OnDespawn()

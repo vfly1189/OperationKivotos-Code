@@ -37,6 +37,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -76,3 +77,6 @@ crashlytics-build.properties
 
 # [Phase 0.5 계측] 측정 로그 자동 기록 폴더
 /MetricsLogs/
+
+# Unity MCP 서버 로그
+stderr.txt

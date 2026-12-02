@@ -83,14 +83,6 @@ public class PoolManager
             _poolStack.Push(poolable);
         }
 
-        // 총량(대기 + 사용 중)이 count가 될 때까지 미리 채운다. 시작 크기도 같이 올려 확장 판정 기준을 맞춘다.
-        public void Reserve(int count)
-        {
-            while (_poolStack.Count + _active.Count < count)
-                Push(Create());
-            if (count > _initialCount) _initialCount = count;
-        }
-
         public Poolable Pop(Transform parent)
         {
             Poolable poolable;
@@ -106,12 +98,9 @@ public class PoolManager
 #endif
             }
 
-            // 위치 초기화 부분 수정 (계측: 씬 찾기 · 계층 이동을 따로 잰다 — Phase 1-3)
             if (parent == null)
-                using (FieldMetrics.PopSub(FieldMetrics.PopFindScene))
-                    parent = Managers.SceneEx.CurrentScene.transform;
-            using (FieldMetrics.PopSub(FieldMetrics.PopSetParent))
-                poolable.transform.SetParent(parent);
+                parent = Managers.SceneEx.CurrentScene.transform;
+            poolable.transform.SetParent(parent);
             poolable.transform.localScale = Vector3.one;
 
             // NavMeshAgent가 붙어있다면, 위치를 옮기기 전에 반드시 꺼야 합니다.
@@ -120,7 +109,6 @@ public class PoolManager
 
             poolable.IsUsing = true;
             _active.Add(poolable);
-            FieldMetrics.PoolUsage(Original.name, _initialCount, _active.Count, grew);
             return poolable;
         }
 
@@ -185,18 +173,6 @@ public class PoolManager
         pool.Root.SetParent(_root);
 
         _pool.Add(original.name, pool);
-    }
-
-    // 이미 만든 풀을 count까지 미리 채운다(줄이지는 않음). 크기가 로드 뒤에야 정해질 때 — 예: 밀도 배율(GameScene).
-    //  풀이 없으면 만들지 않는다 — 원본 키(refCount 티켓) 없이 풀이 생기지 않게.
-    public void Reserve(string prefabName, int count)
-    {
-        if (!_pool.TryGetValue(prefabName, out Pool pool))
-        {
-            GameLog.LogWarning($"[Pool] Reserve: '{prefabName}' 풀이 없음 — 건너뜀");
-            return;
-        }
-        pool.Reserve(count);
     }
 
     // 가져오기 (Instantiate 대체)

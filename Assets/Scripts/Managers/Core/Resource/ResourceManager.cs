@@ -12,17 +12,6 @@ using Object = UnityEngine.Object;
 using Cysharp.Threading.Tasks;
 using UnityEngine.U2D;
 
-// [Phase 0 계측] 디버그 창/리포트가 읽는 핸들 스냅샷 한 줄
-public struct ResourceHandleDebugInfo
-{
-    public string Key;
-    public string Bucket;    // "Global" / "Scene"
-    public string TypeName;  // 로드 완료 시 실제 타입, 로딩 중이면 "(loading)"
-    public bool IsDone;
-    public string Source;    // 최초 로드를 요청한 호출자 (에디터/개발 빌드에서만 수집)
-    public Object Asset;     // 로드 완료된 에셋 참조 (에디터 창의 메모리 측정용)
-}
-
 // 리소스 수명 계층 (Phase 3). 열거 순서 = 수명이 긴 것부터.
 //  Global/Scene은 Init에서 상시 생성, 그 외는 도메인 경계에서 CreateScope로 생성·Dispose.
 public enum ResourceScopeType
@@ -87,7 +76,7 @@ public class ResourceManager
 
     // 스코프 회전: 새 스코프로 교체하고 **이전 것은 반드시 Dispose**.
     //  Dispose를 빠뜨리면 이전 스코프가 쥔 refCount가 영영 안 풀려 조용히 누수된다
-    //  (레지스트리에는 남고 소유 스코프는 사라지므로 LogAliveReport에 [?]로 잡힘).
+    //  (레지스트리에는 남고 소유 스코프는 사라진다).
     public ResourceScope CreateScope(ResourceScopeType type, string scopeName)
     {
         if (type == ResourceScopeType.Global)
@@ -281,9 +270,6 @@ public class ResourceManager
             //  Add가 false면 캐시는 이미 다 채워져 있다 → 곧장 꺼내 쓴다 (Baseline §7-4 중복 전개 소멸).
             if (_expandedAtlases.Add(atlasKey))
             {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                var expandSw = System.Diagnostics.Stopwatch.StartNew(); // [Phase 0.5 계측] 전량 전개 = 메인 스레드 히치 후보
-#endif
                 // 3. 아틀라스를 여는 순간, 내부의 모든 Sprite 조각을 캐시에 등록
                 Sprite[] allSprites = new Sprite[atlas.spriteCount];
                 atlas.GetSprites(allSprites);
@@ -309,11 +295,6 @@ public class ResourceManager
                         Object.Destroy(s);
                     }
                 }
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                expandSw.Stop();
-                ResourceMetrics.RecordAtlasExpansion(atlasKey, allSprites.Length, expandSw.ElapsedMilliseconds); // [Phase 0.5 계측]
-#endif
             }
 
             // 4. 이제 안전하게 캐시에서 꺼내서 반환
@@ -351,8 +332,7 @@ public class ResourceManager
         if (go == null) return null;
 
         // 꺼진 상태에서 배치하므로 NavMeshAgent가 있어도 Warp 없이 이 위치에서 시작한다.
-        using (FieldMetrics.PopSub(FieldMetrics.PopSetPose))
-            go.transform.SetPositionAndRotation(position, rotation);
+        go.transform.SetPositionAndRotation(position, rotation);
         if (activate) go.SetActive(true);
         return go;
     }
@@ -430,89 +410,16 @@ public class ResourceManager
     }
 
     // =========================================================================
-    // [Phase 0 계측] 디버그 스냅샷 · 로드 출처 추적 · 씬 전환 리포트
-    //  - 동작 무변경: 읽기 전용 관찰 + 로그만. 출처 수집은 에디터/개발 빌드 전용.
-    //  - 리팩토링(Phase 2) 후에는 레지스트리를 가리키도록 유지되는 영구 자산.
+    // 누수 검사 — 씬 전환 직후 이전 씬 스코프가 비었는지 확인하고, 남은 핸들의 최초 로드 요청자를 찍는다.
+    //  에디터/개발 빌드 전용. 동작 무변경: 읽기 전용 관찰 + 로그만.
     // =========================================================================
-    #region Phase 0 계측
+    #region 누수 검사
 
     // key → 최초 로드를 요청한 호출자. 에디터/개발 빌드에서만 채워짐
     private readonly Dictionary<string, string> _loadSources = new Dictionary<string, string>();
 
-    // 디버그 창/리포트가 매 프레임 호출해도 부담 없도록 재사용하는 레지스트리 스냅샷 버퍼
+    // 레지스트리 스냅샷 버퍼 (재사용)
     private readonly List<ResourceRegistry.DebugEntry> _regSnapshot = new List<ResourceRegistry.DebugEntry>();
-
-    // [Phase 2] 카운트는 이제 스코프(버킷) 소유 수 / 레지스트리 고유 핸들 수를 가리킨다.
-    public int GlobalHandleCount => _scopes[ResourceScopeType.Global].Count;
-    public int SceneHandleCount => _scopes[ResourceScopeType.Scene].Count;
-
-    // [Phase 3] 현재 살아있는 스코프 이름 → 소유 핸들 수. 버킷이 2개로 고정이 아니게 되면서
-    //  디버그 창/리포트가 하드코딩 대신 이걸 순회한다 (새 스코프가 Scene에 오분류되던 문제 차단).
-    public void GetScopeCounts(Dictionary<string, int> buffer)
-    {
-        buffer.Clear();
-        foreach (var kv in _scopes)
-            if (kv.Value != null) buffer[kv.Value.Name] = kv.Value.Count;
-    }
-    public int RegistryHandleCount => _registry.Count;   // 서로 다른 (key,type) 핸들 총수
-    public int AtlasSpriteCacheCount => _atlasSpriteCache.Count;
-
-    // 레지스트리 엔트리에 Global/Scene 버킷 라벨 부여 — 어느 스코프가 이 키를 소유하는가
-    private string ResolveBucket(ResourceKey rk)
-    {
-        foreach (var kv in _scopes)
-            if (kv.Value.Contains(rk)) return kv.Value.Name;
-        return "?"; // 소유 스코프 없음(과도기/직접 로드) — 정상 흐름에선 나오지 않음
-    }
-
-    // 디버그 창이 매 프레임 호출해도 부담 없도록 버퍼 재사용 방식.
-    //  Global 버킷을 먼저 방출 — 디버그 창 MeasureMemory가 공유 의존성(아틀라스 텍스처 등)을
-    //  "먼저 나온 버킷"에 한 번만 귀속시키므로, Global 우선 순서를 유지해야 Baseline v2와 대조된다.
-    public void GetHandleSnapshot(List<ResourceHandleDebugInfo> buffer)
-    {
-        buffer.Clear();
-        _registry.GetSnapshot(_regSnapshot);
-
-        for (int pass = 0; pass < 2; pass++) // pass 0 = Global, pass 1 = 나머지(Scene 등)
-        {
-            foreach (var e in _regSnapshot)
-            {
-                string bucket = ResolveBucket(e.Key);
-                bool isGlobal = bucket == "Global";
-                if (pass == 0 ? !isGlobal : isGlobal) continue;
-
-                buffer.Add(new ResourceHandleDebugInfo
-                {
-                    Key = e.Key.Key,
-                    Bucket = bucket,
-                    TypeName = e.TypeName,
-                    IsDone = e.IsDone,
-                    Source = _loadSources.TryGetValue(e.Key.Key, out var src) ? src : "?",
-                    Asset = e.Asset,
-                });
-            }
-        }
-    }
-
-    // 씬 전환 시점에 살아있는 핸들 전체를 로그로 남김 (Baseline 측정용)
-    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
-    public void LogAliveReport(string tag)
-    {
-        _registry.GetSnapshot(_regSnapshot);
-
-        var sb = new System.Text.StringBuilder();
-        sb.Append($"[ResourceReport] ({tag}) handles={_registry.Count}");
-        foreach (var kv in _scopes)
-            if (kv.Value != null) sb.Append($" {kv.Value.Name.ToLowerInvariant()}={kv.Value.Count}");
-        sb.AppendLine($" atlasSprites={_atlasSpriteCache.Count}");
-        foreach (var e in _regSnapshot)
-        {
-            string bucket = ResolveBucket(e.Key);
-            string src = _loadSources.TryGetValue(e.Key.Key, out var s) ? s : "?";
-            sb.AppendLine($"  [{bucket}] {e.Key.Key}  (ref {e.RefCount}, {e.TypeName})  ←  {src}");
-        }
-        GameLog.Log(sb.ToString());
-    }
 
     // 씬 스코프가 비었어야 하는 시점의 누수 검출
     [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
@@ -572,24 +479,6 @@ public class ResourceManager
     private void SetLoadSource(string key, string source)
     {
         if (!_loadSources.ContainsKey(key)) _loadSources[key] = source;
-    }
-
-    // [Phase 0.5 계측] 아틀라스 캐시 스프라이트가 실제로 바인딩한 텍스처 목록
-    //  - 텍스처 이름이 "SpriteAtlasTexture-..."면 페이지 바인딩(정상 패킹), 개별 이름이면 원본 폴백
-    public void GetAtlasCacheTextures(Dictionary<Texture2D, List<string>> buffer)
-    {
-        buffer.Clear();
-        foreach (var kv in _atlasSpriteCache)
-        {
-            var tex = kv.Value != null ? kv.Value.texture : null;
-            if (tex == null) continue;
-            if (!buffer.TryGetValue(tex, out var names))
-            {
-                names = new List<string>();
-                buffer[tex] = names;
-            }
-            names.Add(kv.Key);
-        }
     }
 
     #endregion
