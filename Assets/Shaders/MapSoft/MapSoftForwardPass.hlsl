@@ -7,6 +7,9 @@ struct Attributes
 {
     float4 positionOS : POSITION;
     float3 normalOS   : NORMAL;
+#ifdef _NORMALMAP
+    float4 tangentOS  : TANGENT;
+#endif
     float2 texcoord   : TEXCOORD0;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
@@ -20,6 +23,9 @@ struct Varyings
     half   fogFactor  : TEXCOORD3;
 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
     float4 shadowCoord : TEXCOORD4;
+#endif
+#ifdef _NORMALMAP
+    half4  tangentWS  : TEXCOORD5;   // xyz = 탄젠트, w = 비탄젠트 방향 부호(UV 뒤집힌 면)
 #endif
     UNITY_VERTEX_INPUT_INSTANCE_ID
     UNITY_VERTEX_OUTPUT_STEREO
@@ -36,6 +42,9 @@ Varyings MapSoftVertex(Attributes input)
     output.positionCS = posInput.positionCS;
     output.positionWS = posInput.positionWS;
     output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+#ifdef _NORMALMAP
+    output.tangentWS = half4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
+#endif
     output.uv = TRANSFORM_TEX(input.texcoord, _BaseMap);
     output.fogFactor = ComputeFogFactor(posInput.positionCS.z);
 #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
@@ -56,11 +65,23 @@ half4 MapSoftFragment(Varyings input) : SV_Target
     UNITY_SETUP_INSTANCE_ID(input);
     UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 
+#ifdef MAP_GROUND
+    half alpha = 1.0h;
+    half3 albedo = StylizeAlbedo(GroundAlbedo(input.uv, input.positionWS) * _BaseColor.rgb);   // MapGroundBlend.hlsl
+#else
     half4 baseSample = SampleAlbedoAlpha(input.uv, TEXTURE2D_ARGS(_BaseMap, sampler_BaseMap));
     half alpha = Alpha(baseSample.a, _BaseColor, _Cutoff);
     half3 albedo = StylizeAlbedo(baseSample.rgb * _BaseColor.rgb);
+#endif
 
+#ifdef _NORMALMAP
+    // 트림 시트 노멀(탄젠트 공간) → 월드. 이후 명암 · 그림자 경계 · SH 모두 이 노멀로 계산
+    half3 normalTS = SampleNormal(input.uv, TEXTURE2D_ARGS(_BumpMap, sampler_BumpMap), _BumpScale);
+    half3 bitangentWS = input.tangentWS.w * cross(input.normalWS, input.tangentWS.xyz);
+    half3 normalWS = NormalizeNormalPerPixel(TransformTangentToWorld(normalTS, half3x3(input.tangentWS.xyz, bitangentWS, input.normalWS)));
+#else
     half3 normalWS = NormalizeNormalPerPixel(input.normalWS);
+#endif
 
     // LIGHT_LOOP_BEGIN 매크로가 inputData라는 이름을 직접 읽는다
     InputData inputData = (InputData)0;
@@ -131,6 +152,31 @@ half4 MapSoftFragment(Varyings input) : SV_Target
         half d = WrapDiffuse(dot(normalWS, addLight.direction)) * addLight.distanceAttenuation * addLight.shadowAttenuation;
         color += albedo * addLight.color * d * _AdditionalLightStrength;
     LIGHT_LOOP_END
+#endif
+
+#if defined(_GLASSMASK) && !defined(MAP_GROUND)
+    // --- 유리 · 발광 (마스크 R = 유리, G = 발광)
+    //  무광 계산은 그대로 두고, 유리 자리만 '하늘이 비친 색' 으로 덮는다. 덮는 양 = 프레넬(정면은 적게, 비스듬히 볼수록 많이)
+    //  반사색은 환경맵이 아니라 하늘 · 지평선 · 땅 세 색 그라데이션 → 씬 프로브에 상관없이 화풍이 일정하다
+    half2 maskSample = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, input.uv).rg;
+    half3 viewWS = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
+    half3 reflectWS = reflect(-viewWS, normalWS);
+    //  평평한 벽은 반사 방향이 한 가지라 한 색으로 뭉개진다 → 높이로 기울인다: 아래층은 길 · 맞은편 건물(어두움), 위층은 하늘
+    half heightT = saturate(input.positionWS.y / _GlassHeightRange);
+    half up = reflectWS.y + (heightT - 0.35h) * _GlassHeightBias;
+    half3 sky = lerp(_GlassSkyHorizon.rgb, _GlassSkyTop.rgb, saturate(up * 1.6h));
+    sky = lerp(sky, _GlassGround.rgb, saturate(-up * 4.0h));
+    half fresnel = lerp(_GlassReflectMin, _GlassReflectMax, PositivePow(1.0h - saturate(dot(normalWS, viewWS)), _GlassFresnelPower));
+    color = lerp(color, sky, fresnel * maskSample.r);
+    //  사선 줄무늬: 카툰 유리의 약속 기호(굵은 줄 + 가는 줄). 월드 좌표로 그어서 이웃 창이 한 줄로 이어진다
+    float streakPhase = frac(dot(input.positionWS.xyz, float3(0.7071, 0.9, 0.7071)) / _GlassStreakPeriod);
+    half streak = smoothstep(0.0h, 0.015h, streakPhase) * (1.0h - smoothstep(0.09h, 0.105h, streakPhase))
+                + 0.6h * smoothstep(0.15h, 0.16h, streakPhase) * (1.0h - smoothstep(0.185h, 0.195h, streakPhase));
+    color = lerp(color, _GlassSkyHorizon.rgb, streak * _GlassStreak * maskSample.r);
+    //  해 반짝임: 반사 방향이 해와 겹치는 곳에 작고 또렷한 점(그림자 속에선 꺼짐)
+    half glint = PositivePow(saturate(dot(reflectWS, mainLight.direction)), _GlassGlintSize);
+    color += sunColor * smoothstep(0.35h, 0.6h, glint) * _GlassSpecular * maskSample.r * mainLight.shadowAttenuation;
+    color += albedo * maskSample.g * _EmissionStrength;
 #endif
 
     color = MixFog(color, input.fogFactor);

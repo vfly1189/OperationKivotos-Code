@@ -11,17 +11,19 @@ using UnityEngine.Rendering.Universal;
 //  렌더러(PC_Renderer)에 붙으므로 게임 카메라 · EX 컷인 카메라 모두 적용된다. 값은 LookSettings(LookRig)에서 조절.
 public class CharLineFeature : ScriptableRendererFeature
 {
-    [SerializeField] private Shader _compositeShader;   // Hidden/OperationKivotos/CharLineComposite
+    [SerializeField] Shader _compositeShader;   // Hidden/OperationKivotos/CharLineComposite
 
-    private Material _material;
-    private CharLinePass _pass;
+    Material _material;
+    CharLinePass _pass;
 
+    // 패스 하나 만들기 (렌더러가 처음 만들 때 한 번)
     public override void Create()
     {
         // 후처리 직전 — 뒤에 오는 SMAA가 이 선까지 부드럽게 만든다
         _pass = new CharLinePass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
     }
 
+    // 카메라마다 매 프레임 — 프리뷰 · 반사 카메라는 건너뛴다
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
         if (_compositeShader == null) return;
@@ -39,26 +41,26 @@ public class CharLineFeature : ScriptableRendererFeature
         _material = null;
     }
 
-    private class CharLinePass : ScriptableRenderPass
+    class CharLinePass : ScriptableRenderPass
     {
-        private static readonly ShaderTagId _lineNormalsTag = new ShaderTagId("CharLineNormals");
-        private static readonly int _charLineTexId = Shader.PropertyToID("_CharLineTex");
-        private static readonly int _sceneDepthTexId = Shader.PropertyToID("_SceneDepthTex");
-        private static readonly int _charLineSizeId = Shader.PropertyToID("_CharLineSize");
+        static readonly ShaderTagId LineNormalsTag = new ShaderTagId("CharLineNormals");
+        static readonly int CharLineTexId = Shader.PropertyToID("_CharLineTex");
+        static readonly int SceneDepthTexId = Shader.PropertyToID("_SceneDepthTex");
+        static readonly int CharLineSizeId = Shader.PropertyToID("_CharLineSize");
 
-        private Material _material;
+        Material _material;
 
-        private class DrawData
+        class DrawData
         {
-            public RendererListHandle rendererList;
+            public RendererListHandle RendererList;
         }
 
-        private class CompositeData
+        class CompositeData
         {
-            public Material material;
-            public TextureHandle charLineTex;
-            public TextureHandle sceneDepthTex;
-            public Vector4 size;
+            public Material Material;
+            public TextureHandle CharLineTex;
+            public TextureHandle SceneDepthTex;
+            public Vector4 Size;
         }
 
         public void Setup(Material material)
@@ -68,6 +70,7 @@ public class CharLineFeature : ScriptableRendererFeature
             ConfigureInput(ScriptableRenderPassInput.Depth);
         }
 
+        // 1) 캐릭터만 노멀 · 깊이 버퍼에 그리기 → 2) 화면 색 위에 안쪽 선 곱하기
         public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
             UniversalResourceData resourceData = frameData.Get<UniversalResourceData>();
@@ -94,37 +97,37 @@ public class CharLineFeature : ScriptableRendererFeature
             using (var builder = renderGraph.AddRasterRenderPass<DrawData>("CharLine Normals", out DrawData drawData))
             {
                 DrawingSettings drawingSettings = RenderingUtils.CreateDrawingSettings(
-                    _lineNormalsTag, renderingData, cameraData, lightData, cameraData.defaultOpaqueSortFlags);
+                    LineNormalsTag, renderingData, cameraData, lightData, cameraData.defaultOpaqueSortFlags);
                 var rendererListParams = new RendererListParams(
                     renderingData.cullResults, drawingSettings, new FilteringSettings(RenderQueueRange.opaque));
-                drawData.rendererList = renderGraph.CreateRendererList(rendererListParams);
+                drawData.RendererList = renderGraph.CreateRendererList(rendererListParams);
 
-                builder.UseRendererList(drawData.rendererList);
+                builder.UseRendererList(drawData.RendererList);
                 builder.SetRenderAttachment(charLineTex, 0, AccessFlags.Write);
                 builder.SetRenderAttachmentDepth(charLineDepth, AccessFlags.Write);
                 builder.SetRenderFunc((DrawData data, RasterGraphContext context) =>
                 {
-                    context.cmd.DrawRendererList(data.rendererList);
+                    context.cmd.DrawRendererList(data.RendererList);
                 });
             }
 
             // 2) 화면 색 위에 안쪽 선을 곱한다
             using (var builder = renderGraph.AddRasterRenderPass<CompositeData>("CharLine Composite", out CompositeData compositeData))
             {
-                compositeData.material = _material;
-                compositeData.charLineTex = charLineTex;
-                compositeData.sceneDepthTex = resourceData.cameraDepthTexture;
-                compositeData.size = new Vector4(colorDesc.width, colorDesc.height, 0f, 0f);
+                compositeData.Material = _material;
+                compositeData.CharLineTex = charLineTex;
+                compositeData.SceneDepthTex = resourceData.cameraDepthTexture;
+                compositeData.Size = new Vector4(colorDesc.width, colorDesc.height, 0f, 0f);
 
                 builder.UseTexture(charLineTex, AccessFlags.Read);
                 builder.UseTexture(resourceData.cameraDepthTexture, AccessFlags.Read);
                 builder.SetRenderAttachment(resourceData.activeColorTexture, 0, AccessFlags.ReadWrite);
                 builder.SetRenderFunc((CompositeData data, RasterGraphContext context) =>
                 {
-                    data.material.SetTexture(_charLineTexId, data.charLineTex);
-                    data.material.SetTexture(_sceneDepthTexId, data.sceneDepthTex);
-                    data.material.SetVector(_charLineSizeId, data.size);
-                    Blitter.BlitTexture(context.cmd, new Vector4(1f, 1f, 0f, 0f), data.material, 0);
+                    data.Material.SetTexture(CharLineTexId, data.CharLineTex);
+                    data.Material.SetTexture(SceneDepthTexId, data.SceneDepthTex);
+                    data.Material.SetVector(CharLineSizeId, data.Size);
+                    Blitter.BlitTexture(context.cmd, new Vector4(1f, 1f, 0f, 0f), data.Material, 0);
                 });
             }
         }

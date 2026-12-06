@@ -11,6 +11,7 @@ CBUFFER_START(UnityPerMaterial)
 float4 _BaseMap_ST;
 half4 _BaseColor;
 half _Cutoff;
+half _BumpScale;   // 노멀맵 세기 (_NORMALMAP 켠 재질만 씀). 텍스처 _BumpMap 선언은 URP SurfaceInput.hlsl에 있음
 
 // 재질 색 스타일 (빛 계산 전에 텍스처 색을 고친다)
 half4 _AlbedoTint;
@@ -36,7 +37,28 @@ half _MainLightMax;
 half _AmbientStrength;
 half _SSAODirectStrength;
 half _AdditionalLightStrength;
+
+// 유리 · 발광 마스크 (_GLASSMASK 켠 재질만 씀, 값 설명은 MapSoft.shader Properties)
+half _GlassReflectMin;
+half _GlassReflectMax;
+half _GlassFresnelPower;
+half4 _GlassSkyTop;
+half4 _GlassSkyHorizon;
+half4 _GlassGround;
+half _GlassHeightRange;
+half _GlassHeightBias;
+half _GlassStreak;
+half _GlassStreakPeriod;
+half _GlassSpecular;
+half _GlassGlintSize;
+half _EmissionStrength;
+#ifdef MAP_GROUND
+#include "../MapGround/MapGroundFields.hlsl"   // 바닥 셰이더(MapGround)만 쓰는 값 — 같은 CBUFFER 안에 있어야 SRP Batcher가 묶는다
+#endif
 CBUFFER_END
+
+TEXTURE2D(_MaskMap);
+SAMPLER(sampler_MaskMap);
 
 // 맵 그림자 색 — LookSettings가 넣는다. 캐릭터 그림자 색(_LookShadowTint)과 분리했다(2026-12-02, 실험 17):
 //  같은 보라빛 공용색 · 밝기를 쓰면 캐릭터에 맞춘 연한 그림자가 맵에도 걸려, 그림자가 어두워지지 않고 색만 보라로 바뀌었다.

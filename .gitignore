@@ -80,3 +80,53 @@ crashlytics-build.properties
 
 # Unity MCP 서버 로그
 stderr.txt
+
+# 블루 아카이브 전투 맵 추출 에셋 (1.8GB) — 이미 추적 중인 _MX/Scenes 일부는 그대로 추적된다
+/[Aa]ssets/[Mm]ap/BattleMap/
+
+# 블루 아카이브 추출 모델 · 맵 (미추적분만, 같은 폴더의 기존 추적 파일은 그대로)
+/[Aa]ssets/[Rr]esources/[Cc]haracter/Hoshino/
+/[Aa]ssets/[Rr]esources/[Cc]haracter/Hoshino.meta
+/[Aa]ssets/[Rr]esources/[Cc]haracter/호시노무장/
+/[Aa]ssets/[Rr]esources/[Cc]haracter/호시노무장.meta
+/[Aa]ssets/[Rr]esources/[Cc]haracter/_MX/
+/[Aa]ssets/[Rr]esources/[Cc]haracter/_MX.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/ArtLevel/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/ArtLevel.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennapartyhall/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennapartyhall.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennaslum/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennaslum.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennaslum_e/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Gehennaslum_e.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumdatacenter/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumdatacenter.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumskyscraper/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumskyscraper.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumskyscraper_e/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumskyscraper_e.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumunderground/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/Milleniumunderground.meta
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/School/
+/[Aa]ssets/[Mm]ap/[Ss]cenes/Battle/School.meta
+/[Aa]ssets/[Mm]ap/MapPreview.unity
+/[Aa]ssets/[Mm]ap/MapPreview.unity.meta
+/[Aa]ssets/[Mm]ap/BattleMapPreview.unity
+/[Aa]ssets/[Mm]ap/BattleMapPreview.unity.meta
+/[Aa]ssets/[Mm]ap/RaidMap/
+/[Aa]ssets/[Mm]ap/RaidMap.meta
+/[Aa]ssets/[Mm]ap/RaidMapPreview.unity
+/[Aa]ssets/[Mm]ap/RaidMapPreview.unity.meta
+
+# 유니티 비정상 종료 시 남는 씬 복구 파일
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+
+# Python 캐시
+__pycache__/
+*.pyc
+docs/08_Field/Concept/WorldArt/.gpu_render.lock
+
+# 사실풍 거리 실험 변환 메시(LookDevRealStreet.Run 이 매번 다시 만듦, 161MB) — 커밋하지 않음
+/Assets/Map/World/Realistic/Buildings/
+/Assets/Map/World/Realistic/Buildings.meta

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// 프로젝트 공용 로그. Debug.Log를 직접 쓰지 않고 이것만 쓴다 (CLAUDE.md)
 public static class GameLog
 {
     // Log/LogWarning 호출은 에디터 또는 ENABLE_GAME_LOG 정의 빌드에서만 컴파일됨.
