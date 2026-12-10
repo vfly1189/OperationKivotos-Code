@@ -16,6 +16,7 @@ public class SettingsScreen : UIScreen
     [SerializeField] Button _close;               // 뒤로 탭 "◀ 닫기"
     [SerializeField] Button _reset;               // "기본값으로" — 지금 탭만
     [SerializeField] SchoolThemeTable _themes;
+    [SerializeField] CharacterCatalog _catalog;   // 리더 학교를 찾을 목록 → UiAccent.Current(_catalog, _themes)
 
     static readonly string[] Titles = { "사운드", "화면", "조작", "게임" };
     static readonly string[] Labels = { "SOUND", "DISPLAY", "CONTROLS", "GAME" };
@@ -24,7 +25,7 @@ public class SettingsScreen : UIScreen
     Color _accent;
 
     // 힌트 순서
-    //   1. _accent = UiAccent.Current(_themes) · _cardDot.color = _accent
+    //   1. _accent = UiAccent.Current(_catalog, _themes) · _cardDot.color = _accent
     //   2. 탭 버튼마다 클릭 연결 — 번호를 넘겨야 해서 람다가 필요함: int index = i; _tabs[i].Button.onClick.AddListener(() => Select(index));
     //      (뗄 때는 RemoveAllListeners — 이 버튼을 다른 곳이 안 쓰니까 괜찮음)
     //   3. 패널마다 Bind()

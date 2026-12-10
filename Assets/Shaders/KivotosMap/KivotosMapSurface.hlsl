@@ -60,6 +60,25 @@ void InitializeKivotosMapSurface(float2 uvMeters, float3 positionWS, half3 norma
     metallic = lerp(metallic, 0.0h, sand);
     occlusion = lerp(occlusion, 1.0h, sand);
 
+    // 5.5) 그린 듯한 색 변화(_PAINT) — 애니 배경처럼 한 면 안에서도 색이 흐르게
+    //  · 높이 그라데이션: 바닥 쪽 어둡고 붉은 보라 → 위쪽 밝고 하늘빛 (빛이 위에서 오고 땅에서 반사가 적은 느낌)
+    //  · 색 번짐: 몇 유닛 덩어리로 따뜻함 · 차가움이 번갈아 (물감이 고르게 안 칠해진 느낌)
+    //  · 위를 보는 면은 하늘빛 더하기, 아래를 보는 면(처마 밑)은 어둡게 → 면 경계가 또렷
+#if defined(_PAINT)
+    {
+        half hN = saturate(height / max(_PaintHeight, 0.01));
+        albedo.rgb *= lerp(_PaintBottom.rgb, _PaintTop.rgb, smoothstep(0.0h, 1.0h, hN));
+        half wash = (half)KivotosBlotch(positionWS + 7.3, _PaintWashSize) - 0.5h;
+        albedo.rgb *= 1.0h + wash * 2.0h * _PaintWashStrength * half3(1.0h, 0.25h, -0.9h);
+        albedo.rgb *= 1.0h + _PaintSky * saturate(normalWS.y) * half3(0.55h, 0.8h, 1.2h);
+        albedo.rgb *= 1.0h - _PaintUnderside * saturate(-normalWS.y);
+        // 세로로 길쭉한 노이즈(폭 _PaintStreakSize, 높이 8배) → 위에서 흘러내린 듯한 붓 자국. 가로 처마는 길이 따라 밝기 · 색이 흔들림
+        float sw = max(_PaintStreakSize, 0.01);
+        half streak = (half)KivotosValueNoise(float3(positionWS.x / sw, positionWS.y / (sw * 8.0), positionWS.z / sw)) - 0.5h;
+        albedo.rgb *= 1.0h + streak * 2.0h * _PaintStreak * half3(1.0h, 0.9h, 0.75h);
+    }
+#endif
+
     // 6) 지역 채도(RegionLook → LookSettings 전역값, 맵만)
     albedo.rgb = KivotosSaturation(albedo.rgb, KivotosLookMul(_LookMap).x);
 

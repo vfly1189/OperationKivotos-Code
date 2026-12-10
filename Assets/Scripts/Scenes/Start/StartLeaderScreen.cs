@@ -9,7 +9,7 @@ using UnityEngine.UI;
 //  - 열들은 가로 ScrollRect 안에 있다. 3명이 넘으면 끌어서 · 휠로 넘긴다
 //  - 열이 화면에 들어오고 나갈 때 ColumnVisibilityChanged를 올린다 → 씬이 그 열의 3D 카메라만 켜고 끈다
 //  - 칸 클릭 = 고르기만 (CandidateSelected) → 다음 버튼 = 그 리더로 부원 고르기 (LeaderChosen)
-//  - 학교 그림 · 색 · 이름 · 초상화는 표(SchoolThemeTable · CharacterUiTable)에서
+//  - 학교 그림 · 색 · 이름 · 초상화는 표(SchoolThemeTable · CharacterCatalog)에서
 public class StartLeaderScreen : UIScreen
 {
     // 열 배치 (시안 px). 열 프리팹 = 테두리 포함 666 폭, 칸은 그 안 x 8
@@ -23,7 +23,7 @@ public class StartLeaderScreen : UIScreen
     [SerializeField] LeaderColumnView _columnPrefab;
     [SerializeField] ScrollRect _scroll;
     [SerializeField] SchoolThemeTable _themes;
-    [SerializeField] CharacterUiTable _characters;
+    [SerializeField] CharacterCatalog _catalog;     // 12명 목록 — 이름 · 초상화 · 학교 (docs/10_Character)
     [SerializeField] Button _start;        // 고르기 전엔 못 누름
     [SerializeField] Graphic _startLine;   // 버튼 아래 줄 — 고른 학교색
     [SerializeField] TMP_Text _picked;     // 왼쪽 아래 "선택 중 …"
@@ -116,19 +116,19 @@ public class StartLeaderScreen : UIScreen
     void Draw(LeaderColumnView column, int i)
     {
         string key = _keys[i];
-        School school = CharacterSchools.Of(key);
+        School school = _catalog.SchoolOf(key);
         bool hasTheme = _themes.TryGet(school, out SchoolThemeTable.Entry theme);
         Color accent = hasTheme ? theme.Accent : _themes.DefaultAccent;
 
-        column.Bind(i + 1, _characters.NameOf(key), accent,
+        column.Bind(i + 1, _catalog.NameOf(key), accent,
                     hasTheme ? theme.Band : null, hasTheme ? theme.Icon : null, hasTheme ? theme.NameFont : null);
 
         IReadOnlyList<string> members = _recommended != null && i < _recommended.Count ? _recommended[i] : null;
         for (int m = 0; m < StartingRoster.MemberCount; m++)
         {
             string memberKey = members != null && m < members.Count ? members[m] : null;
-            Sprite portrait = memberKey != null && _characters.TryGet(memberKey, out CharacterUiTable.Entry c) ? c.Portrait : null;
-            column.SetMember(m, memberKey != null ? _characters.NameOf(memberKey) : "", portrait);
+            Sprite portrait = memberKey != null && _catalog.TryGet(memberKey, out CharacterData cd) ? cd.Portrait : null;
+            column.SetMember(m, memberKey != null ? _catalog.NameOf(memberKey) : "", portrait);
         }
 
         column.SetTexture(_textures != null && i < _textures.Count ? _textures[i] : null);
@@ -172,12 +172,12 @@ public class StartLeaderScreen : UIScreen
         }
 
         string key = _keys[_selected];
-        School school = CharacterSchools.Of(key);
+        School school = _catalog.SchoolOf(key) ;
         bool hasTheme = _themes.TryGet(school, out SchoolThemeTable.Entry theme);
         if (_startLine != null) _startLine.color = hasTheme ? theme.Accent : _themes.DefaultAccent;
         if (_picked != null)
         {
-            string caption = hasTheme ? $"{theme.DisplayName} · {_characters.NameOf(key)}" : _characters.NameOf(key);
+            string caption = hasTheme ? $"{theme.DisplayName} · {_catalog.NameOf(key)}" : _catalog.NameOf(key);
             _picked.text = $"선택 중  <b>{caption}</b>";
         }
     }

@@ -1,7 +1,9 @@
 using UnityEngine;
 
-// 몸의 애니메이션. 지금은 Idle ↔ Move 두 상태만 (F3에서 공격 · 스킬 · 사망이 붙는다)
-//  - 상태 이름으로 CrossFade한다. Animator Controller의 전이 화살표를 안 쓰는 옛 방식 그대로 → 컨트롤러 12개를 안 고쳐도 된다
+// 몸의 애니메이션. 지금은 Idle · Move (F3에서 스킬 · 사망이 붙는다)
+//  - 조준 · 사격 중에도 서 있으면 Idle, 걸으면 Move. 상체 · 총 · 반동 · 옆걸음은 CharacterAimRig가 코드로
+//    (12-10 유저: 서서 쏠 때 사격 자세 첫 프레임에 멈추던 Aim_Stand → Idle. 숨을 쉬게, 조준 ↔ 사격 사이 다리도 안 바뀜)
+//  - 상태 이름으로 CrossFade한다. Animator Controller의 전이 화살표를 안 쓰는 옛 방식 그대로
 //  - 이동 여부는 CharacterMotor에서 읽는다 (Motor는 애니메이션을 모른다 = 한 방향 의존)
 public class CharacterAnimator : MonoBehaviour
 {
@@ -13,25 +15,22 @@ public class CharacterAnimator : MonoBehaviour
     [SerializeField] float _idleFade = 0.3f;   // 옛 값
     [SerializeField] float _moveFade = 0.1f;
 
-    bool _moving;
+    int _current;    // 지금 재생 중인 상태 해시
 
     // 켜질 때마다 Idle부터 (교체로 다시 나올 때 지난 상태가 남지 않게)
-    //  힌트: _moving = false → _animator.Play(IdleHash, 0, 0f)
     void OnEnable()
     {
-        _moving = false;
         _animator.Play(IdleHash, 0, 0f);
+        _current = IdleHash;
     }
 
-    // 힌트: bool moving = _motor.IsMoving → _moving과 같으면 return
-    //       → _animator.CrossFade(moving ? MoveHash : IdleHash, moving ? _moveFade : _idleFade) → _moving = moving
-    //  (바뀔 때만 부른다 — 매 프레임 CrossFade를 부르면 전이가 계속 처음부터 다시 시작된다)
+    // 원하는 상태를 고르고, 바뀔 때만 CrossFade (매 프레임 부르면 전이가 계속 처음부터 다시 시작된다)
     void Update()
     {
-        bool moving = _motor.IsMoving;
-        if (_moving == moving) return;
+        int desired = _motor.IsMoving ? MoveHash : IdleHash;
+        if (desired == _current) return;
 
-        _animator.CrossFade(moving ? MoveHash : IdleHash, moving ? _moveFade : _idleFade);
-        _moving = moving;
+        _animator.CrossFadeInFixedTime(desired, desired == MoveHash ? _moveFade : _idleFade);
+        _current = desired;
     }
 }

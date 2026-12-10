@@ -23,9 +23,6 @@ public class InputManager
     public bool GameInputEnabled => _actions != null && _actions.Player.enabled;
 
     // Managers.Awake에서 한 번
-    //  힌트 순서
-    //   1. _actions = new InputSystem_Actions()   (이 순간 에셋 인스턴스가 만들어진다. 맵은 아직 전부 꺼짐)
-    //   2. Apply(InputMode.Game)
     public void Init()
     {
         _actions = new InputSystem_Actions();
@@ -34,9 +31,6 @@ public class InputManager
 
     // UIManager가 맨 위 창이 바뀔 때마다 부른다
     //  Game · GameAndUI → 게임 맵 켬 / UIOnly → 끔
-    //  힌트: _actions가 null이면 GameLog.LogError 후 return → _mode = mode
-    //        → Game · GameAndUI면 _actions.Player.Enable(), 아니면 _actions.Player.Disable()
-    //   (전에 쓴 본문에서 _gameMap 자리만 _actions.Player로 바뀐다)
     public void Apply(InputMode mode)
     {
         if(_actions == null)
@@ -59,7 +53,6 @@ public class InputManager
     // Managers.OnDestroy(재생 종료)에서 한 번
     //  new로 만든 에셋은 Unity가 알아서 치우지 않는다 → 직접 정리
     //  생성 클래스는 맵이 켜진 채 사라지면 "Disable() has not been called" 경고를 낸다 → 끄고 버린다
-    //  힌트: _actions가 null이면 return → _actions.Disable() → _actions.Dispose() → _actions = null
     public void Dispose()
     {
         if(_actions != null)

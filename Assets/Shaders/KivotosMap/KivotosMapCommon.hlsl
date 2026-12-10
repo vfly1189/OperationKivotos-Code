@@ -22,6 +22,7 @@ struct KivotosSurfaceInput
 //  _LookActive = 0(컴포넌트 없음)이면 LookMul()이 1 → 재질 값 그대로
 half _LookActive;
 half4 _LookMap;   // x 채도
+half4 _LookShadowTint;   // 공용 그림자 색(캐릭터 CharToon 과 같은 값), a = 섞는 비율 — 그린 듯한 색 변화(_PAINT)가 따름
 
 half4 KivotosLookMul(half4 v) { return lerp(half4(1, 1, 1, 1), v, _LookActive); }
 

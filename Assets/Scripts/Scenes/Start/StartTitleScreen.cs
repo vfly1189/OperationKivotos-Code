@@ -10,7 +10,9 @@ public class StartTitleScreen : UIScreen
 {
     [SerializeField] Button _tapArea;         // 화면 전체 버튼
     [FormerlySerializedAs("_soundButton")]
+
     [SerializeField] Button _settingsButton;  // 톱니 — 설정 창 (예전 사운드 버튼 자리를 그대로 씀)
+
     [SerializeField] Button _quitButton;      // 전원 — 종료 확인
 
     public event Action TapToStart;

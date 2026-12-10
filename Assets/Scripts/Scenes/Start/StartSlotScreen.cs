@@ -8,7 +8,7 @@ using UnityEngine.UI;
 //  왼쪽 = 사선 카드 3장 · 시작 버튼, 오른쪽 = 3D 무대(배경 · 리더 모델은 StartScene이) + 리더 이름표
 //  데이터는 StartScene이 Bind로 넣어 준다 (View는 데이터를 직접 읽으러 가지 않음 — MVP)
 //  슬롯 클릭 = 선택만 (SlotSelected) → 시작 버튼 = 넘어가기 (StartRequested)
-//  학교색 · 학교 글자 · 초상화는 표(SchoolThemeTable · CharacterUiTable)에서 — 슬롯 내용이 세이브마다 달라서
+//  학교색 · 학교 글자 · 초상화는 표(SchoolThemeTable · CharacterCatalog)에서 — 슬롯 내용이 세이브마다 달라서
 public class StartSlotScreen : UIScreen
 {
     [Serializable]
@@ -33,7 +33,7 @@ public class StartSlotScreen : UIScreen
 
     [SerializeField] SlotView[] _views = new SlotView[ISlotSource.SlotCount];
     [SerializeField] SchoolThemeTable _themes;
-    [SerializeField] CharacterUiTable _characters;
+    [SerializeField] CharacterCatalog _catalog;     // 12명 목록 — 이름 · 초상화 · 학교 (docs/10_Character)
     [SerializeField] float _selectedShift = 32f;
 
     [Header("시작 버튼")]
@@ -124,10 +124,10 @@ public class StartSlotScreen : UIScreen
             v.Empty.SetActive(s.IsEmpty);
             if (s.IsEmpty) continue;
 
-            School school = CharacterSchools.Of(s.LeaderKey);
+            School school = _catalog.SchoolOf(s.LeaderKey);
             v.Band.color = _themes.AccentOf(school);
-            v.Name.text = _characters.NameOf(s.LeaderKey);
-            v.Portrait.sprite = _characters.TryGet(s.LeaderKey, out CharacterUiTable.Entry c) ? c.Portrait : null;
+            v.Name.text = _catalog.NameOf(s.LeaderKey);
+            v.Portrait.sprite = _catalog.TryGet(s.LeaderKey, out CharacterData cd) ? cd.Portrait : null;
             v.Portrait.enabled = v.Portrait.sprite != null;
 
             bool hasTheme = _themes.TryGet(school, out SchoolThemeTable.Entry theme);
@@ -143,7 +143,7 @@ public class StartSlotScreen : UIScreen
     {
         _selected = index;
         SlotSummary? picked = _summaries != null && index >= 0 && index < _summaries.Count ? _summaries[index] : (SlotSummary?)null;
-        School school = picked.HasValue && !picked.Value.IsEmpty ? CharacterSchools.Of(picked.Value.LeaderKey) : School.None;
+        School school = picked.HasValue && !picked.Value.IsEmpty ? _catalog.SchoolOf(picked.Value.LeaderKey) : School.None;
         Color accent = _themes.AccentOf(school);
 
         for (int i = 0; i < _views.Length; i++)
@@ -171,7 +171,7 @@ public class StartSlotScreen : UIScreen
         _plate.SetActive(showPlate);
         if (showPlate)
         {
-            _plateName.text = _characters.NameOf(picked.Value.LeaderKey);
+            _plateName.text = _catalog.NameOf(picked.Value.LeaderKey);
             bool hasTheme = _themes.TryGet(school, out SchoolThemeTable.Entry theme);
             _plateSchool.sprite = hasTheme ? theme.NameFont : null;
             _plateSchool.enabled = _plateSchool.sprite != null;

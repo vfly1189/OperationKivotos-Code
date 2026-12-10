@@ -380,8 +380,6 @@ public class UIManager
         _top = newTop;
 
         // 4. 입력 전환 — 맨 위 창의 입력 설정을 게임 입력 스위치에 넘긴다 (창이 없으면 Game)
-        //  힌트: Managers.Input.Apply(newTop == null ? InputMode.Game : newTop.InputMode);
-
         Managers.Input.Apply(newTop == null ? InputMode.Game : newTop.InputMode);
     }
 

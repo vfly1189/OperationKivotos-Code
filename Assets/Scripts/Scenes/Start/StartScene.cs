@@ -20,6 +20,7 @@ public class StartScene : BaseScene
     [SerializeField] StartSlotScreen _slots;
     [SerializeField] StartLeaderScreen _leader;
     [SerializeField] StartMemberScreen _members;
+    [SerializeField] CharacterCatalog _catalog;   // StartingRoster에 넘길 12명 목록
 
     // 슬롯 화면 뒤 배경 — 고른 슬롯 리더의 학교 맵. 없으면 배경 교체 없이 동작
     [SerializeField] SlotBackdrop _backdrop;
@@ -189,7 +190,7 @@ public class StartScene : BaseScene
             // 리더 배경 + 리더 먼저. 부원은 화면이 열리면서 올리는 PartyChanged로 세운다
             string leaderKey = LeaderKeyFor(_chosenLeader);
             if (_memberStage != null) _memberStage.Show(leaderKey);
-            _members.Bind(leaderKey, StartingRoster.MemberCandidatesFor(leaderKey), StartingRoster.RecommendedFor(leaderKey));
+            _members.Bind(leaderKey, StartingRoster.MemberCandidatesFor(_catalog, leaderKey), StartingRoster.RecommendedFor(leaderKey));
         }
 
         ScreenId id = IdFor(next);
@@ -236,7 +237,7 @@ public class StartScene : BaseScene
 
         // 빈 슬롯 → 리더 고르기. 리더 화면이 아직 없으면 기본 리더 · 기본 부원으로 새 세이브
         string leader = StartingRoster.DefaultLeader;
-        if (_leader == null) StartGameAsync(index, leader, StartingRoster.DefaultMembersFor(leader)).Forget();
+        if (_leader == null) StartGameAsync(index, leader, StartingRoster.DefaultMembersFor(_catalog, leader)).Forget();
         else GoTo(Step.Leader);
     }
 
@@ -296,7 +297,7 @@ public class StartScene : BaseScene
         }
 
         string leader = LeaderKeyFor(candidateIndex);
-        StartGameAsync(_selectedSlot, leader, StartingRoster.DefaultMembersFor(leader)).Forget();
+        StartGameAsync(_selectedSlot, leader, StartingRoster.DefaultMembersFor(_catalog, leader)).Forget();
     }
 
     // 부원이 바뀜 → 3D에 세우기

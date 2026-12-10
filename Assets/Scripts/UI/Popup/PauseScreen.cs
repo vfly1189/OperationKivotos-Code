@@ -15,10 +15,11 @@ public class PauseScreen : UIScreen
     [SerializeField] Image _resumeLine;          // 계속하기 아래 5px 학교색 줄
     [SerializeField] TextMeshProUGUI _place;     // 왼쪽 아래 "아비도스 · 1구역" (지금은 비워 둬도 됨)
     [SerializeField] SchoolThemeTable _themes;
+    [SerializeField] CharacterCatalog _catalog;   // 리더 학교를 찾을 목록 → UiAccent.Current(_catalog, _themes)
 
     bool _busy;   // 확인 창을 기다리는 중 — 버튼 연타로 창이 두 개 뜨지 않게
 
-    // 힌트: 버튼 4개 AddListener · _resumeLine.color = UiAccent.Current(_themes)
+    // 힌트: 버튼 4개 AddListener · _resumeLine.color = UiAccent.Current(_catalog, _themes)
     protected override void OnOpen()
     {
     }

@@ -30,6 +30,19 @@ half _GrimeSmoothness;       // 때 묻은 곳 매끈함 배율(때 = 거칠어�
 half4 _EmissionColor;
 half _SandWall;              // 모래 덮임 받기 — 벽(바닥에서 올라오는 모래) · 0 = 안 받음(바닥 판)
 half _SandTop;               // 모래 덮임 받기 — 위를 보는 면
+float _PaintHeight;          // 그린 듯한 색 변화(_PAINT): 바닥 → 이 높이까지 아래색 → 위색 그라데이션
+half4 _PaintBottom;
+half4 _PaintTop;
+float _PaintWashSize;        // 따뜻함 · 차가움이 번지는 덩어리 크기
+half _PaintWashStrength;
+half _PaintSky;              // 위를 보는 면(지붕 · 창턱)에 하늘빛 더하기
+half _PaintUnderside;        // 아래를 보는 면(처마 밑 · 발코니 밑) 어둡게
+half _PaintStreak;           // 세로 줄무늬(물감 붓 자국 · 빗물 자국) 세기 — 가로로 긴 처마 · 몰딩도 길이 따라 색이 흔들리게
+float _PaintStreakSize;      // 줄 하나 폭
+half4 _PaintShadowTint;      // 그림자 쪽 색조(밝기는 그대로 두고 색만 — 캐릭터 CharToon 그림자 색과 같은 값)
+half _PaintShadowSaturation;
+half _PaintShadowAmount;
+half _PaintFollowLook;       // 공용 그림자 색(_LookShadowTint)을 얼마나 따를지
 CBUFFER_END
 
 TEXTURE2D(_MaskMap);            SAMPLER(sampler_MaskMap);            // R 금속 · G AO · B 디테일 마스크 · A 매끈함

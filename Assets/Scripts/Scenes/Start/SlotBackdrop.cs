@@ -29,6 +29,7 @@ public class SlotBackdrop : MonoBehaviour
     }
 
     [SerializeField] SlotBackgroundTable _table;
+    [SerializeField] CharacterCatalog _catalog;   // 리더 학교 찾기
     [SerializeField] GameObject _default;
     [SerializeField] Transform _camera;   // Main Camera
 
@@ -138,7 +139,7 @@ public class SlotBackdrop : MonoBehaviour
     {
         if (string.IsNullOrEmpty(leaderKey)) return null;
         if (_leaderPrefabs.TryGetValue(leaderKey, out GameObject byLeader)) return byLeader;
-        return _schoolPrefabs.TryGetValue(CharacterSchools.Of(leaderKey), out GameObject bySchool) ? bySchool : null;
+        return _schoolPrefabs.TryGetValue(_catalog.SchoolOf(leaderKey), out GameObject bySchool) ? bySchool : null;
     }
 
     // 켜진 것들을 next로 바꾼다 — next에 없는 것만 끄고, 새로 켜는 것만 켠다

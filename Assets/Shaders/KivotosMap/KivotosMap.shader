@@ -43,6 +43,23 @@ Shader "Kivotos/Map"
         [NoScaleOffset] _EmissionMap("Emission", 2D) = "white" {}
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
 
+        [Header(Painted Look)]
+        // 애니 배경풍 '그린 듯한 색 변화' (12-08) — 끄면 예전과 똑같음
+        [Toggle(_PAINT)] _UsePaint("Painted Look", Float) = 0
+        _PaintHeight("Gradient Height (units)", Float) = 12
+        _PaintBottom("Bottom Color (multiply)", Color) = (0.84, 0.78, 0.84, 1)
+        _PaintTop("Top Color (multiply)", Color) = (1.10, 1.08, 1.12, 1)
+        _PaintWashSize("Color Wash Size (units)", Float) = 6
+        _PaintWashStrength("Color Wash Strength", Range(0, 0.4)) = 0.10
+        _PaintSky("Sky Bounce On Up Faces", Range(0, 1)) = 0.15
+        _PaintUnderside("Underside Darken", Range(0, 1)) = 0.35
+        _PaintStreak("Vertical Streaks", Range(0, 0.5)) = 0.12
+        _PaintStreakSize("Streak Width (units)", Float) = 0.8
+        _PaintShadowTint("Shadow Tint (hue)", Color) = (0.78, 0.74, 0.86, 1)
+        _PaintShadowSaturation("Shadow Saturation", Range(1, 3)) = 1.4
+        _PaintShadowAmount("Shadow Color Amount", Range(0, 1)) = 0.85
+        _PaintFollowLook("Follow Shared Shadow Tint (LookSettings)", Range(0, 1)) = 1
+
         [Header(Sand Cover)]
         _SandWall("Sand From Ground", Range(0, 1)) = 1
         _SandTop("Sand On Top Faces", Range(0, 1)) = 1
@@ -72,6 +89,7 @@ Shader "Kivotos/Map"
             #pragma shader_feature_local_fragment _DETAIL_NORMAL
             #pragma shader_feature_local_fragment _GRIME_VERTEX
             #pragma shader_feature_local_fragment _EMISSION
+            #pragma shader_feature_local_fragment _PAINT
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS

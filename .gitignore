@@ -130,3 +130,8 @@ docs/08_Field/Concept/WorldArt/.gpu_render.lock
 # 사실풍 거리 실험 변환 메시(LookDevRealStreet.Run 이 매번 다시 만듦, 161MB) — 커밋하지 않음
 /Assets/Map/World/Realistic/Buildings/
 /Assets/Map/World/Realistic/Buildings.meta
+/Assets/Map/World/LoadTest/Generated/
+/Assets/Map/World/LoadTest/Generated.meta
+
+# Blender 자동 백업 파일 — 커밋하지 않음
+*.blend1

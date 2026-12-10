@@ -1,4 +1,5 @@
 using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 
 // 공용 팝업 부르는 입구. 부르는 쪽은 await 한 줄로 결과를 받는다:
@@ -7,21 +8,20 @@ using Cysharp.Threading.Tasks;
 public static class Popup
 {
     // 확인 창을 열고 Yes = true / No · ESC · 씬 전환으로 닫힘 = false
-    //  힌트 순서
-    //   1. UIScreen s = await Managers.UI.OpenAsync(ScreenId.Confirm, token)
-    //   2. s as ConfirmScreen이 null이면(로드 실패 · 표에 없음) false
-    //   3. return await screen.Show(args)   ← 창이 닫힐 때 결과가 나온다
     //  이미 확인 창이 떠 있으면 OpenAsync가 같은 창을 돌려준다 → Show가 앞 질문을 false로 끝내고 새 질문으로 바꿈 (ConfirmScreen.Show 참고)
-    //  본문을 쓰면 async 키워드를 붙이고 아래 임시 return을 지운다
-    public static UniTask<bool> ConfirmAsync(ConfirmArgs args, CancellationToken token = default)
+    public static async UniTask<bool> ConfirmAsync(ConfirmArgs args, CancellationToken token = default)
     {
-        return UniTask.FromResult(false);   // 임시
+        UIScreen s = await Managers.UI.OpenAsync(ScreenId.Confirm, token);
+        ConfirmScreen screen = s as ConfirmScreen;
+        if (screen == null) return false;
+
+        return await screen.Show(args);
     }
 
     // 버튼 하나짜리 알림 — ConfirmAsync(new ConfirmArgs(title, label, body, "확인"))를 기다리기만
-    public static UniTask AlertAsync(string title, string label, string body, CancellationToken token = default)
+    public static async UniTask AlertAsync(string title, string label, string body, CancellationToken token = default)
     {
-        return UniTask.CompletedTask;   // 임시
+        await ConfirmAsync(new ConfirmArgs(title, label, body, "확인"), token);
     }
 
     // 자주 쓰는 질문 — 문구를 한 곳에 모아 둔다 (일시정지 · 타이틀이 같이 씀)

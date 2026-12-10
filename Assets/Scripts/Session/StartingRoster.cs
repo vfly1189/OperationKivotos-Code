@@ -31,17 +31,18 @@ public static class StartingRoster
     }
 
     // 부원 후보 = 리더를 뺀 전원. 순서 = 리더 학교 먼저, 그다음 전체 목록 순서
-    public static List<string> MemberCandidatesFor(string leaderKey)
+    //  catalog = 12명 목록. static이라 인스펙터 연결이 없어서 쓰는 쪽이 넘겨 준다
+    public static List<string> MemberCandidatesFor(CharacterCatalog catalog, string leaderKey)
     {
-        School leaderSchool = CharacterSchools.Of(leaderKey);
+        School leaderSchool = catalog.SchoolOf(leaderKey);
         List<string> sameSchool = new List<string>();
         List<string> others = new List<string>();
 
-        foreach (string key in CharacterSchools.All)
+        foreach(CharacterData cd in catalog.All)
         {
-            if (key == leaderKey) continue;
-            if (CharacterSchools.Of(key) == leaderSchool) sameSchool.Add(key);
-            else others.Add(key);
+            if (cd.Key == leaderKey) continue;
+            if (cd.School == leaderSchool) sameSchool.Add(cd.Key);
+            else others.Add(cd.Key);
         }
 
         sameSchool.AddRange(others);
@@ -49,9 +50,9 @@ public static class StartingRoster
     }
 
     // 부원 화면 없이 바로 시작할 때 쓰는 기본 부원 = 추천 중 후보에 있는 사람, 모자라면 후보 앞에서 채움
-    public static List<string> DefaultMembersFor(string leaderKey)
+    public static List<string> DefaultMembersFor(CharacterCatalog catalog, string leaderKey)
     {
-        List<string> candidates = MemberCandidatesFor(leaderKey);
+        List<string> candidates = MemberCandidatesFor(catalog, leaderKey);
         List<string> members = new List<string>(MemberCount);
 
         foreach (string key in RecommendedFor(leaderKey))

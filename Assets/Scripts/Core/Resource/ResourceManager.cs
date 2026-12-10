@@ -89,7 +89,6 @@ public class ResourceManager
 
     // Party 스코프 — 출전(필드 첫 진입) 때 열고, Start 복귀 · 재편성 때 닫는다. 여닫는 쪽 = Party(게임 쪽)
     //  Boot 씬에 산다 → 필드 ↔ 던전 전환(콘텐츠 씬 언로드)에도 캐릭터 인스턴스가 남는다
-    //  힌트: OpenPopupScope와 같은 모양 — 있으면 그대로 반환, 없으면 new ResourceScope(_registry, "Party", _bootScene)를 _scopes에 넣고 반환
     public ResourceScope OpenPartyScope()
     {
         ResourceScope scope = GetScope(ResourceScopeType.Party);
@@ -98,7 +97,6 @@ public class ResourceManager
         return _scopes[ResourceScopeType.Party] = new ResourceScope(_registry, "Party", _bootScene);
     }
 
-    //  힌트: ClosePopupScope와 같은 모양 — 없으면 return → Dispose() → _scopes.Remove(ResourceScopeType.Party)
     public void ClosePartyScope()
     {
         ResourceScope scope = GetScope(ResourceScopeType.Party);

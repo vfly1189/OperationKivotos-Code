@@ -27,7 +27,7 @@ public class StartMemberScreen : UIScreen
     [SerializeField] MemberCardView _cardPrefab;
     [SerializeField] ScrollRect _scroll;          // 후보 격자 (content = GridLayoutGroup)
     [SerializeField] SchoolThemeTable _themes;
-    [SerializeField] CharacterUiTable _characters;
+    [SerializeField] CharacterCatalog _catalog;     // 12명 목록 — 이름 · 초상화 · 학교 (docs/10_Character)
 
     [Header("이번 파티")]
     [SerializeField] PartySlot _leaderSlot;
@@ -65,7 +65,7 @@ public class StartMemberScreen : UIScreen
 
     protected override void OnOpen()
     {
-        _accent = _themes.AccentOf(CharacterSchools.Of(_leader));
+        _accent = _themes.AccentOf(_catalog.SchoolOf(_leader));
 
         // 다른 리더로 들어왔으면 추천으로 다시 시작. 같은 리더면 고른 걸 유지 (부원 → 리더 → 부원으로 왔을 때)
         if (_pickedFor != _leader)
@@ -85,9 +85,9 @@ public class StartMemberScreen : UIScreen
             if (!used) continue;
 
             string key = _candidates[i];
-            Sprite portrait = _characters.TryGet(key, out CharacterUiTable.Entry c) ? c.Portrait : null;
-            string school = _themes.TryGet(CharacterSchools.Of(key), out SchoolThemeTable.Entry t) ? t.DisplayName : "";
-            card.Bind(_characters.NameOf(key), portrait, school, Contains(_recommended, key));
+            Sprite portrait = _catalog.TryGet(key, out CharacterData cd) ? cd.Portrait : null;
+            string school = _themes.TryGet(_catalog.SchoolOf(key), out SchoolThemeTable.Entry t) ? t.DisplayName : "";
+            card.Bind(_catalog.NameOf(key), portrait, school, Contains(_recommended, key));
 
             int index = i;   // 람다가 i를 잡으면 모든 버튼이 마지막 값을 씀 → 지역 복사
             card.Button.onClick.AddListener(() => HandleToggle(index));
@@ -175,8 +175,8 @@ public class StartMemberScreen : UIScreen
         if (slot.Empty != null) slot.Empty.SetActive(!filled);
         if (!filled) return;
 
-        slot.Name.text = _characters.NameOf(key);
-        Sprite portrait = _characters.TryGet(key, out CharacterUiTable.Entry c) ? c.Portrait : null;
+        slot.Name.text = _catalog.NameOf(key);
+        Sprite portrait = _catalog.TryGet(key, out CharacterData cd) ? cd.Portrait : null;
         slot.Portrait.sprite = portrait;
         slot.Portrait.enabled = portrait != null;
     }

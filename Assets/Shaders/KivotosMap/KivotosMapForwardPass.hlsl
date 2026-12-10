@@ -161,6 +161,19 @@ void KivotosMapFragment(Varyings input, FRONT_FACE_TYPE isFrontFace : FRONT_FACE
     InitializeKivotosBakedGI(input, inputData);
 
     half4 color = UniversalFragmentPBR(inputData, surfaceData);
+#if defined(_PAINT)
+    // 그림자 쪽 색조 — 해를 등진 면 · 그림자 진 곳을 회색 대신 보라빛으로(밝기는 유지, 채도는 조금 올림)
+    //  색은 캐릭터 CharToon 과 같은 공용 그림자 색을 따라가서, 캐릭터와 건물 그림자가 같은 색으로 묶인다
+    {
+        Light mainLight = GetMainLight(inputData.shadowCoord, inputData.positionWS, inputData.shadowMask);
+        half lit = saturate(dot(inputData.normalWS, mainLight.direction)) * mainLight.shadowAttenuation;
+        half shade = (1.0h - smoothstep(0.0h, 0.35h, lit)) * _PaintShadowAmount;
+        half3 tint = lerp(_PaintShadowTint.rgb, _LookShadowTint.rgb, _LookShadowTint.a * _PaintFollowLook);
+        tint /= max(dot(tint, half3(0.2126h, 0.7152h, 0.0722h)), 0.01h);
+        half3 shadowed = max(KivotosSaturation(color.rgb, _PaintShadowSaturation), 0.0h) * tint;
+        color.rgb = lerp(color.rgb, shadowed, shade);
+    }
+#endif
     color.rgb = MixFog(color.rgb, inputData.fogCoord);
     color.a = 1.0h;
     outColor = color;

@@ -20,10 +20,13 @@ public enum SoundChannel
 //  - AudioSource는 Boot 씬의 @Managers 밑에 산다 (Boot는 안 내림 → DontDestroyOnLoad 불필요)
 //  - BGM 페이드는 unscaled 시간 → Time.timeScale 0이어도 돈다
 //  - 전부 2D. 3D 위치 재생은 필요해지면 따로 추가
+//  - 총소리는 Sfx 채널 볼륨을 따르지만 PlayOneShot이 아니라 전용 칸(ShotSlotCount개)을 돌려 쓴다
+//    → 방금 낸 한 발을 나중에 "마지막 발" 소리로 바꿔 끼울 수 있게 (PlayOneShot은 하나만 골라 못 바꿈)
 public class SoundManager
 {
     const string PrefsPrefix = "Sound.Volume.";   // PlayerPrefs 키 = 접두사 + 채널 이름 / Master
     const float DefaultFade = 0.5f;
+    const int ShotSlotCount = 8;   // 동시에 울리는 총소리 수. 넘으면 가장 오래된 칸부터 끊고 다시 씀
 
     // 처음 실행 때 볼륨
     static readonly float[] DefaultVolumes = { 0.2f, 0.7f, 0.2f };   // Bgm · Voice · Sfx 순서
@@ -34,6 +37,11 @@ public class SoundManager
 
     float _bgmFade = 1f;                // BGM 페이드 배율 0~1 (볼륨 = 마스터 × BGM 볼륨 × 이 값)
     CancellationTokenSource _fadeCts;   // 진행 중인 페이드 — 새 페이드가 오면 취소
+
+    readonly AudioSource[] _shotSources = new AudioSource[ShotSlotCount];
+    readonly float[] _shotScales = new float[ShotSlotCount];   // 칸마다 이 소리만의 볼륨 배율 (PlaySfx의 volumeScale과 같은 뜻)
+    readonly int[] _shotIds = new int[ShotSlotCount];          // 칸에 지금 들어 있는 발의 번호 (번호표가 맞아야 바꿔 끼움)
+    int _shotCount;                                            // 지금까지 낸 발 수 = 다음 번호표
 
     // 부팅 ①단계 (동기). Managers.Awake에서
     //  parent = @Managers. 그 밑에 @Sound/{Bgm, Voice, Sfx} 오브젝트를 만든다
@@ -57,6 +65,17 @@ public class SoundManager
             _volumes[(int)ch] = PlayerPrefs.GetFloat(PrefsPrefix + ch, DefaultVolumes[(int)ch]);
         }
         _master = PlayerPrefs.GetFloat(PrefsPrefix + "Master", 1f);
+
+        Transform shotRoot = new GameObject("Shot").transform;
+        shotRoot.SetParent(root, false);
+        for (int i = 0; i < ShotSlotCount; i++)
+        {
+            AudioSource src = shotRoot.gameObject.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            _shotSources[i] = src;
+            _shotScales[i] = 1f;
+        }
 
         ApplyVolumes();
     }
@@ -170,8 +189,52 @@ public class SoundManager
             src.Stop();
             src.clip = null;
         }
+        foreach (AudioSource src in _shotSources)
+        {
+            src.Stop();
+            src.clip = null;
+        }
         _bgmFade = 1f;
         ApplyVolumes();
+    }
+
+    #endregion
+
+    #region 총소리
+
+    // 한 발. 반환 = 번호표 (마지막 발로 바꿀 때 씀). 0 = 안 냄
+    //  칸은 차례로 돌려 쓴다 → 앞 발의 꼬리는 자기 칸에서 끝까지 울림 (PlayOneShot처럼 겹침)
+    public int PlayShot(AudioClip clip, float volumeScale = 1f)
+    {
+        if (clip == null) return 0;
+
+        _shotCount++;
+        int slot = _shotCount % ShotSlotCount;
+        AudioSource src = _shotSources[slot];
+        src.Stop();
+        src.clip = clip;
+        _shotScales[slot] = volumeScale;
+        _shotIds[slot] = _shotCount;
+        ApplyVolumes();
+        src.Play();
+        return _shotCount;
+    }
+
+    // 번호표의 발이 아직 울리고 있으면, 같은 재생 위치에서 다른 소리로 바꿔 끼운다
+    //  (연사 마지막 발: 짧은 한 발 → 꼬리가 긴 Last. 두 소리는 같은 발사음에서 시작하게 잘라 둠)
+    //  이미 끝났거나 칸이 다른 발에 쓰였으면 아무것도 안 함
+    public void SwapShot(int shotId, AudioClip clip)
+    {
+        if (shotId <= 0 || clip == null) return;
+
+        int slot = shotId % ShotSlotCount;
+        AudioSource src = _shotSources[slot];
+        if (_shotIds[slot] != shotId || !src.isPlaying) return;
+
+        float time = src.time;
+        src.clip = clip;
+        src.Play();
+        src.time = Mathf.Min(time, clip.length - 0.01f);   // Play 뒤에 넣어야 위치가 먹힘
     }
 
     #endregion
@@ -207,6 +270,8 @@ public class SoundManager
         _sources[(int)SoundChannel.Bgm].volume = _master * _volumes[(int)SoundChannel.Bgm] * _bgmFade;
         _sources[(int)SoundChannel.Voice].volume = _master * _volumes[(int)SoundChannel.Voice];
         _sources[(int)SoundChannel.Sfx].volume = _master * _volumes[(int)SoundChannel.Sfx];
+        for (int i = 0; i < ShotSlotCount; i++)
+            _shotSources[i].volume = _master * _volumes[(int)SoundChannel.Sfx] * _shotScales[i];   // 총소리 = Sfx 채널
     }
 
     #endregion
